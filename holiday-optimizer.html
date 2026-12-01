@@ -14,6 +14,7 @@
                             50: '#eef2ff',
                             100: '#e0e7ff',
                             200: '#c7d2fe',
+                            300: '#a5b4fc',
                             400: '#818cf8',
                             500: '#6366f1',
                             600: '#4f46e5',
@@ -34,7 +35,8 @@
                             200: '#fde68a',
                             400: '#fbbf24',
                             500: '#f59e0b',
-                            600: '#d97706'
+                            600: '#d97706',
+                            700: '#b45309'
                         }
                     },
                     fontFamily: {
@@ -48,9 +50,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        input:focus, select:focus, button:focus-visible {
+        input:focus, select:focus, textarea:focus, button:focus-visible {
             outline: none;
-            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
         }
         input[type="number"]::-webkit-outer-spin-button,
         input[type="number"]::-webkit-inner-spin-button {
@@ -61,98 +63,142 @@
             -moz-appearance: textfield;
         }
         .calendar-day {
+            position: relative;
             aspect-ratio: 1;
             display: flex;
             align-items: center;
             justify-content: center;
             font-size: 0.75rem;
             border-radius: 0.375rem;
-            cursor: pointer;
-            transition: all 0.15s;
+            transition: background-color 0.15s, box-shadow 0.15s;
+            border: 0;
+            background: transparent;
+            color: #374151;
+            padding: 0;
+            width: 100%;
         }
-        .calendar-day:hover:not(.outside):not(.weekend-day):not(.holiday-day):not(.pto-day) {
-            background-color: #f3f4f6;
+        button.calendar-day { cursor: pointer; }
+        button.calendar-day:disabled { cursor: default; }
+        button.calendar-day:not(:disabled):hover {
+            box-shadow: inset 0 0 0 2px #a5b4fc;
         }
-        .calendar-day.outside {
-            color: #d1d5db;
-            cursor: default;
+        .calendar-day.outside { visibility: hidden; }
+        .calendar-day.today { font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+        .calendar-day.weekend-day { background-color: #f3f4f6; color: #9ca3af; }
+        .calendar-day.holiday-day { background-color: #dbeafe; color: #1d4ed8; }
+        .calendar-day.pto-day { background-color: #10b981; color: #fff; font-weight: 600; }
+        .calendar-day.company-day { background-color: #fef3c7; color: #b45309; }
+        .calendar-day.prebooked-day { background-color: #c7d2fe; color: #3730a3; font-weight: 600; }
+        .calendar-day.in-break:not(.pto-day):not(.prebooked-day) { background-color: #d1fae5; color: #047857; }
+        .calendar-day.short-day:not(.pto-day):not(.prebooked-day) {
+            box-shadow: inset 0 0 0 1.5px #fb923c;
         }
-        .calendar-day.today {
-            font-weight: 600;
-            box-shadow: inset 0 0 0 2px #6366f1;
+        .calendar-day .short-badge {
+            position: absolute;
+            bottom: 1px;
+            right: 2px;
+            font-size: 0.55rem;
+            line-height: 1;
+            font-weight: 700;
+            color: #ea580c;
         }
-        .calendar-day.weekend-day {
-            background-color: #f3f4f6;
-            color: #9ca3af;
-        }
-        .calendar-day.holiday-day {
-            background-color: #dbeafe;
-            color: #1d4ed8;
-        }
-        .calendar-day.pto-day {
-            background-color: #d1fae5;
-            color: #047857;
-        }
-        .calendar-day.company-day {
-            background-color: #fef3c7;
-            color: #b45309;
-        }
-        .calendar-day.prebooked-day {
-            background-color: #e0e7ff;
-            color: #4338ca;
-        }
-        .calendar-day.selected {
-            background-color: #6366f1 !important;
-            color: white !important;
-        }
-        .style-option {
-            transition: all 0.15s;
-        }
-        .style-option:hover {
-            border-color: #c7d2fe;
-            background-color: #f5f7ff;
-        }
-        .style-option.selected {
-            border-color: #6366f1;
-            background-color: #eef2ff;
+        .calendar-day.pto-day .short-badge,
+        .calendar-day.prebooked-day .short-badge { color: #fff7ed; }
+        .calendar-day.prebooked-day .short-badge { color: #c2410c; }
+        .style-option { transition: all 0.15s; }
+        .style-option:hover { border-color: #c7d2fe; background-color: #f5f7ff; }
+        .style-option.selected { border-color: #6366f1; background-color: #eef2ff; }
+        .seg-btn { transition: all 0.15s; }
+        .seg-btn[aria-pressed="true"] { background: #fff; color: #4338ca; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+        .toast {
+            transition: opacity 0.2s, transform 0.2s;
         }
     </style>
 </head>
 <body class="font-sans bg-slate-50 min-h-screen text-gray-700 antialiased">
     <div class="max-w-2xl mx-auto px-4 py-8 sm:px-6 sm:py-12">
         <!-- Header -->
-        <div class="text-center mb-8">
+        <div class="text-center mb-6">
             <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">Holiday Optimizer</h1>
-            <p class="text-gray-500 text-sm">Maximize your time off by strategically placing PTO around holidays</p>
+            <p class="text-gray-500 text-sm">Maximize your time off by strategically placing vacation around holidays — and see what each day off is really worth.</p>
         </div>
 
-        <!-- Step 1: Enter Your Days -->
+        <!-- Presets -->
+        <section class="mb-4">
+            <div class="text-xs font-medium uppercase tracking-wide text-gray-500 mb-2">Quick start</div>
+            <button type="button" onclick="applyPreset('christmas2026')" id="preset-christmas2026"
+                class="preset-card w-full text-left flex items-center gap-4 p-4 rounded-2xl border-2 border-gray-200 bg-white hover:border-primary-300 hover:bg-primary-50/40 transition-colors shadow-sm">
+                <span class="text-3xl" aria-hidden="true">🎄</span>
+                <span class="flex-1 min-w-0">
+                    <span class="flex items-center gap-2">
+                        <span class="font-semibold text-gray-900">Christmas 2026</span>
+                        <span class="text-xs px-2 py-0.5 bg-red-50 text-red-600 rounded-full font-medium">Preset</span>
+                    </span>
+                    <span class="block text-gray-500 text-xs mt-0.5">Norway · Dec 1 – Jan 10 · 7h 35m workdays · short days on Dec 24 (4h), Dec 28–30 (6h) and Dec 31 (4h) · 5 vacation days</span>
+                </span>
+                <svg class="w-5 h-5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+            </button>
+        </section>
+
+        <!-- Saved plans -->
+        <section id="savedPlansSection" class="hidden mb-4 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="px-5 py-3 border-b border-gray-100 flex items-center gap-2">
+                <span aria-hidden="true">💾</span>
+                <h2 class="font-semibold text-gray-800 text-sm">Saved plans</h2>
+                <span class="text-xs text-gray-400">stored in this browser</span>
+            </div>
+            <ul id="savedPlansList" class="divide-y divide-gray-100"></ul>
+        </section>
+
+        <!-- Step 1: Budget -->
         <section class="bg-white rounded-2xl mb-4 shadow-sm border border-gray-100 overflow-hidden">
             <div class="px-5 py-4 border-b border-gray-100 bg-gradient-to-r from-primary-50 to-white">
                 <div class="flex items-center gap-3">
                     <span class="w-6 h-6 rounded-full bg-primary-600 text-white text-xs font-semibold flex items-center justify-center">1</span>
-                    <h2 class="text-primary-700 font-semibold text-base">Enter Your Days</h2>
+                    <h2 class="text-primary-700 font-semibold text-base">Your Time-Off Budget</h2>
                     <span class="text-xs px-2 py-0.5 bg-red-100 text-red-600 rounded-full font-medium">Required</span>
                 </div>
-                <p class="text-gray-500 text-sm mt-1 ml-9">How many PTO days do you have available?</p>
             </div>
-            <div class="p-5">
-                <div class="flex items-center gap-3">
-                    <label for="ptoDays" class="text-gray-600 text-sm font-medium">Number of days</label>
-                    <input type="number" id="ptoDays" min="1" max="50" value="25"
-                        class="w-20 h-11 px-3 text-center text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-primary-400 transition-colors font-semibold">
+            <div class="p-5 space-y-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="ptoBudget" class="block text-gray-600 text-xs font-medium uppercase tracking-wide mb-1.5">Vacation available</label>
+                        <div class="flex items-center gap-2">
+                            <input type="number" id="ptoBudget" min="0" max="500" step="1" value="25"
+                                class="w-24 h-11 px-3 text-center text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-primary-400 transition-colors font-semibold">
+                            <span id="budgetUnitLabel" class="text-sm text-gray-600">days</span>
+                        </div>
+                        <p id="budgetHint" class="text-xs text-gray-400 mt-1.5"></p>
+                    </div>
+                    <div>
+                        <label for="workdayLength" class="block text-gray-600 text-xs font-medium uppercase tracking-wide mb-1.5">Normal workday</label>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="workdayLength" value="7:30" inputmode="decimal" placeholder="7:30"
+                                class="w-24 h-11 px-3 text-center text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-primary-400 transition-colors font-semibold">
+                            <span class="text-sm text-gray-600">hours</span>
+                        </div>
+                        <p id="workdayHint" class="text-xs text-gray-400 mt-1.5">Write 7:35 or 7.58</p>
+                    </div>
+                </div>
+                <div>
+                    <div class="text-gray-600 text-xs font-medium uppercase tracking-wide mb-1.5">Time off is counted in</div>
+                    <div class="inline-flex rounded-lg bg-gray-100 p-1" role="group" aria-label="Time off unit">
+                        <button type="button" class="seg-btn unit-btn px-4 py-1.5 text-sm rounded-md text-gray-600 font-medium" data-unit="days" aria-pressed="true">Whole days</button>
+                        <button type="button" class="seg-btn unit-btn px-4 py-1.5 text-sm rounded-md text-gray-600 font-medium" data-unit="hours" aria-pressed="false">Hours</button>
+                    </div>
+                    <p id="unitHelp" class="text-xs text-gray-500 mt-2"></p>
                 </div>
             </div>
         </section>
 
-        <!-- Step 2: Select Your Timeframe -->
+        <!-- Step 2: Timeframe -->
         <section class="bg-white rounded-2xl mb-4 shadow-sm border border-gray-100 overflow-hidden">
-            <button onclick="toggleSection('timeframe')" class="w-full px-5 py-4 border-b border-gray-100 bg-gradient-to-r from-primary-50 to-white text-left flex items-center justify-between">
+            <button type="button" onclick="toggleSection('timeframe')" class="w-full px-5 py-4 border-b border-gray-100 bg-gradient-to-r from-primary-50 to-white text-left flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <span class="w-6 h-6 rounded-full bg-primary-600 text-white text-xs font-semibold flex items-center justify-center">2</span>
                     <div>
                         <h2 class="text-primary-700 font-semibold text-base">Select Your Timeframe</h2>
-                        <p class="text-gray-500 text-sm mt-0.5" id="timeframeSummary">Calendar Year 2025</p>
+                        <p class="text-gray-500 text-sm mt-0.5" id="timeframeSummary">Calendar Year 2026</p>
                     </div>
                 </div>
                 <svg id="timeframeChevron" class="w-5 h-5 text-gray-400 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -161,17 +207,17 @@
             </button>
             <div id="timeframeContent" class="p-5 space-y-2">
                 <label class="flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:border-primary-300 hover:bg-primary-50/50 transition-colors">
-                    <input type="radio" name="timeframe" value="2025" checked class="w-4 h-4 text-primary-600">
-                    <div>
-                        <div class="font-medium text-gray-800 text-sm">Calendar Year 2025</div>
-                        <div class="text-gray-500 text-xs">Jan 1 – Dec 31, 2025</div>
-                    </div>
-                </label>
-                <label class="flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:border-primary-300 hover:bg-primary-50/50 transition-colors">
-                    <input type="radio" name="timeframe" value="2026" class="w-4 h-4 text-primary-600">
+                    <input type="radio" name="timeframe" value="2026" checked class="w-4 h-4 text-primary-600">
                     <div>
                         <div class="font-medium text-gray-800 text-sm">Calendar Year 2026</div>
                         <div class="text-gray-500 text-xs">Jan 1 – Dec 31, 2026</div>
+                    </div>
+                </label>
+                <label class="flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:border-primary-300 hover:bg-primary-50/50 transition-colors">
+                    <input type="radio" name="timeframe" value="2027" class="w-4 h-4 text-primary-600">
+                    <div>
+                        <div class="font-medium text-gray-800 text-sm">Calendar Year 2027</div>
+                        <div class="text-gray-500 text-xs">Jan 1 – Dec 31, 2027</div>
                     </div>
                 </label>
                 <label class="flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:border-primary-300 hover:bg-primary-50/50 transition-colors">
@@ -188,9 +234,9 @@
                         <div class="text-gray-500 text-xs">Choose your own start month/year</div>
                     </div>
                 </label>
-                <div id="customTimeframeOptions" class="hidden pl-7 pt-2">
+                <div id="customTimeframeOptions" class="hidden pl-7 pt-1 pb-1">
                     <div class="flex items-center gap-2">
-                        <select id="customMonth" class="h-10 px-3 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-primary-400 cursor-pointer">
+                        <select id="customMonth" aria-label="Start month" class="h-10 px-3 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-primary-400 cursor-pointer">
                             <option value="0">January</option>
                             <option value="1">February</option>
                             <option value="2">March</option>
@@ -202,21 +248,35 @@
                             <option value="8">September</option>
                             <option value="9">October</option>
                             <option value="10">November</option>
-                            <option value="11">December</option>
+                            <option value="11" selected>December</option>
                         </select>
-                        <select id="customYear" class="h-10 px-3 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-primary-400 cursor-pointer">
+                        <select id="customYear" aria-label="Start year" class="h-10 px-3 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-primary-400 cursor-pointer">
                             <option value="2025">2025</option>
-                            <option value="2026">2026</option>
+                            <option value="2026" selected>2026</option>
                             <option value="2027">2027</option>
                         </select>
+                    </div>
+                </div>
+                <label class="flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:border-primary-300 hover:bg-primary-50/50 transition-colors">
+                    <input type="radio" name="timeframe" value="range" class="w-4 h-4 text-primary-600">
+                    <div>
+                        <div class="font-medium text-gray-800 text-sm">Specific Dates</div>
+                        <div class="text-gray-500 text-xs">Plan a single season, e.g. Christmas or summer</div>
+                    </div>
+                </label>
+                <div id="rangeTimeframeOptions" class="hidden pl-7 pt-1 pb-1">
+                    <div class="flex flex-wrap items-center gap-2 text-sm">
+                        <input type="date" id="rangeStart" value="2026-12-01" min="2025-01-01" max="2027-12-31" aria-label="From date" class="h-10 px-3 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-primary-400">
+                        <span class="text-gray-400">to</span>
+                        <input type="date" id="rangeEnd" value="2027-01-10" min="2025-01-01" max="2027-12-31" aria-label="To date" class="h-10 px-3 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-primary-400">
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- Step 3: Choose Your Style -->
+        <!-- Step 3: Style -->
         <section class="bg-white rounded-2xl mb-4 shadow-sm border border-gray-100 overflow-hidden">
-            <button onclick="toggleSection('style')" class="w-full px-5 py-4 border-b border-gray-100 bg-gradient-to-r from-primary-50 to-white text-left flex items-center justify-between">
+            <button type="button" onclick="toggleSection('style')" class="w-full px-5 py-4 border-b border-gray-100 bg-gradient-to-r from-primary-50 to-white text-left flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <span class="w-6 h-6 rounded-full bg-primary-600 text-white text-xs font-semibold flex items-center justify-center">3</span>
                     <div>
@@ -224,12 +284,12 @@
                         <p class="text-gray-500 text-sm mt-0.5" id="styleSummary">Balanced Mix</p>
                     </div>
                 </div>
-                <svg id="styleChevron" class="w-5 h-5 text-gray-400 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg id="styleChevron" class="w-5 h-5 text-gray-400 transition-transform duration-200 -rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
                 </svg>
             </button>
-            <div id="styleContent" class="p-5">
-                <p class="text-gray-500 text-sm mb-4">Select how you'd like to distribute your time off throughout the year.</p>
+            <div id="styleContent" class="hidden p-5">
+                <p class="text-gray-500 text-sm mb-4">Select how you'd like to distribute your time off.</p>
                 <div class="space-y-2">
                     <div class="style-option selected flex items-start gap-3 p-3 rounded-xl border-2 border-primary-500 bg-primary-50/50 cursor-pointer" data-style="balanced" onclick="selectStyle('balanced')">
                         <span class="text-xl mt-0.5">⚖️</span>
@@ -238,7 +298,7 @@
                                 <span class="font-medium text-gray-800 text-sm">Balanced Mix</span>
                                 <span class="text-xs px-2 py-0.5 bg-primary-100 text-primary-700 rounded-full font-medium">Recommended</span>
                             </div>
-                            <p class="text-gray-500 text-xs mt-0.5">A smart blend of short breaks and longer vacations</p>
+                            <p class="text-gray-500 text-xs mt-0.5">Whatever gives the most days off per vacation day</p>
                         </div>
                     </div>
                     <div class="style-option flex items-start gap-3 p-3 rounded-xl border-2 border-gray-200 cursor-pointer" data-style="longWeekends" onclick="selectStyle('longWeekends')">
@@ -266,7 +326,7 @@
                         <span class="text-xl mt-0.5">✈️</span>
                         <div class="flex-1">
                             <div class="font-medium text-gray-800 text-sm">Extended Vacations</div>
-                            <p class="text-gray-500 text-xs mt-0.5">Longer 10-15 day vacations for deeper relaxation</p>
+                            <p class="text-gray-500 text-xs mt-0.5">Longer 10-16 day vacations for deeper relaxation</p>
                         </div>
                     </div>
                 </div>
@@ -275,7 +335,7 @@
 
         <!-- Step 4: Public Holidays -->
         <section class="bg-white rounded-2xl mb-4 shadow-sm border border-gray-100 overflow-hidden">
-            <button onclick="toggleSection('holidays')" class="w-full px-5 py-4 border-b border-gray-100 bg-gradient-to-r from-primary-50 to-white text-left flex items-center justify-between">
+            <button type="button" onclick="toggleSection('holidays')" class="w-full px-5 py-4 border-b border-gray-100 bg-gradient-to-r from-primary-50 to-white text-left flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <span class="w-6 h-6 rounded-full bg-primary-600 text-white text-xs font-semibold flex items-center justify-center">4</span>
                     <div>
@@ -311,19 +371,56 @@
                     </div>
                     <div id="holidaysList" class="hidden">
                         <div class="flex items-center justify-between mb-2">
-                            <span class="text-gray-600 text-xs font-medium uppercase tracking-wide">Detected Holidays</span>
+                            <span class="text-gray-600 text-xs font-medium uppercase tracking-wide">Holidays in your timeframe</span>
                             <span id="holidaysCount" class="text-xs px-2 py-0.5 bg-primary-100 text-primary-700 rounded-full font-medium">0 found</span>
                         </div>
-                        <div id="holidaysListContent" class="bg-gray-50 rounded-xl p-3 max-h-48 overflow-y-auto space-y-1 text-sm">
-                        </div>
+                        <div id="holidaysListContent" class="bg-gray-50 rounded-xl p-3 max-h-48 overflow-y-auto space-y-1 text-sm"></div>
                     </div>
                 </div>
             </div>
         </section>
 
+        <!-- Step 5: Short & special days -->
+        <section class="bg-white rounded-2xl mb-4 shadow-sm border border-gray-100 overflow-hidden">
+            <button type="button" onclick="toggleSection('special')" class="w-full px-5 py-4 border-b border-gray-100 bg-gradient-to-r from-primary-50 to-white text-left flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <span class="w-6 h-6 rounded-full bg-primary-600 text-white text-xs font-semibold flex items-center justify-center">5</span>
+                    <div>
+                        <h2 class="text-primary-700 font-semibold text-base">Short Days &amp; Special Days</h2>
+                        <p class="text-gray-500 text-sm mt-0.5" id="specialSummary">None marked</p>
+                    </div>
+                    <span class="text-xs px-2 py-0.5 bg-gray-100 text-gray-500 rounded-full font-medium">Optional</span>
+                </div>
+                <svg id="specialChevron" class="w-5 h-5 text-gray-400 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                </svg>
+            </button>
+            <div id="specialContent" class="p-5 space-y-4">
+                <p class="text-gray-500 text-sm">Mark days that differ from a normal workday. <strong class="text-gray-700 font-medium">Short days</strong> (like Christmas Eve) show how many hours a day off actually saves you — taking a 4-hour day off with a whole vacation day is poor value.</p>
+
+                <div>
+                    <div class="text-gray-600 text-xs font-medium uppercase tracking-wide mb-1.5">Click dates to mark them as</div>
+                    <div class="inline-flex flex-wrap rounded-lg bg-gray-100 p-1 gap-0.5" role="group" aria-label="Day type">
+                        <button type="button" class="seg-btn paint-btn px-3 py-1.5 text-sm rounded-md text-gray-600 font-medium" data-paint="short" aria-pressed="true">⏱ Short day</button>
+                        <button type="button" class="seg-btn paint-btn px-3 py-1.5 text-sm rounded-md text-gray-600 font-medium" data-paint="prebooked" aria-pressed="false">📅 Pre-booked</button>
+                        <button type="button" class="seg-btn paint-btn px-3 py-1.5 text-sm rounded-md text-gray-600 font-medium" data-paint="company" aria-pressed="false">🏢 Company day off</button>
+                    </div>
+                    <p id="paintHelp" class="text-xs text-gray-500 mt-2"></p>
+                    <div id="shortHoursRow" class="flex items-center gap-2 mt-2">
+                        <label for="shortDefaultHours" class="text-sm text-gray-600">Hours worked on new short days</label>
+                        <input type="text" id="shortDefaultHours" value="4" inputmode="decimal"
+                            class="w-20 h-9 px-2 text-center text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-primary-400 font-semibold">
+                    </div>
+                </div>
+
+                <div id="specialCalendar" class="bg-gray-50 rounded-xl p-3 max-w-sm"></div>
+                <div id="specialLists" class="space-y-3"></div>
+            </div>
+        </section>
+
         <!-- Advanced Options -->
         <section class="bg-white rounded-2xl mb-4 shadow-sm border border-gray-100 overflow-hidden">
-            <button onclick="toggleSection('advanced')" class="w-full flex items-center justify-between px-5 py-4 text-left hover:bg-gray-50/50 transition-colors">
+            <button type="button" onclick="toggleSection('advanced')" class="w-full flex items-center justify-between px-5 py-4 text-left hover:bg-gray-50/50 transition-colors">
                 <div class="flex items-center gap-2">
                     <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
@@ -337,37 +434,6 @@
                 </svg>
             </button>
             <div id="advancedContent" class="hidden px-5 pb-5 space-y-6">
-                <!-- Pre-Booked Vacation Days -->
-                <div>
-                    <div class="flex items-center gap-2 mb-2">
-                        <span class="text-amber-500">📅</span>
-                        <h3 class="text-gray-700 font-medium text-sm">Pre-Booked Vacation Days</h3>
-                        <span class="text-xs px-2 py-0.5 bg-gray-100 text-gray-500 rounded-full">Optional</span>
-                    </div>
-                    <p class="text-gray-500 text-xs mb-3">Add any vacation days you've already planned or approved. The optimizer will factor these in.</p>
-                    <div id="prebookedCalendar" class="bg-gray-50 rounded-xl p-3">
-                        <!-- Calendar will be rendered here -->
-                    </div>
-                    <p class="text-gray-400 text-xs mt-2">Click dates to select/deselect pre-booked days</p>
-                    <div id="prebookedDaysList" class="mt-2 text-sm text-gray-600"></div>
-                </div>
-
-                <!-- Company Days Off -->
-                <div>
-                    <div class="flex items-center gap-2 mb-2">
-                        <span class="text-amber-500">🏢</span>
-                        <h3 class="text-gray-700 font-medium text-sm">Company Days Off</h3>
-                        <span class="text-xs px-2 py-0.5 bg-gray-100 text-gray-500 rounded-full">Optional</span>
-                    </div>
-                    <p class="text-gray-500 text-xs mb-3">Add company-wide days off that aren't public holidays (e.g., company closure days).</p>
-                    <div id="companyCalendar" class="bg-gray-50 rounded-xl p-3">
-                        <!-- Calendar will be rendered here -->
-                    </div>
-                    <p class="text-gray-400 text-xs mt-2">Click dates to select/deselect company days off</p>
-                    <div id="companyDaysList" class="mt-2 text-sm text-gray-600"></div>
-                </div>
-
-                <!-- Customize Weekends -->
                 <div>
                     <div class="flex items-center gap-2 mb-2">
                         <span class="text-amber-500">🗓️</span>
@@ -375,94 +441,139 @@
                     </div>
                     <p class="text-gray-500 text-xs mb-3">Select the days you normally have off each week.</p>
                     <div class="flex flex-wrap gap-2">
-                        <button class="weekend-btn px-3 py-2 text-sm rounded-lg border-2 border-gray-200 bg-white text-gray-600 transition-colors" data-day="0">Sun</button>
-                        <button class="weekend-btn px-3 py-2 text-sm rounded-lg border-2 border-gray-200 bg-white text-gray-600 transition-colors" data-day="1">Mon</button>
-                        <button class="weekend-btn px-3 py-2 text-sm rounded-lg border-2 border-gray-200 bg-white text-gray-600 transition-colors" data-day="2">Tue</button>
-                        <button class="weekend-btn px-3 py-2 text-sm rounded-lg border-2 border-gray-200 bg-white text-gray-600 transition-colors" data-day="3">Wed</button>
-                        <button class="weekend-btn px-3 py-2 text-sm rounded-lg border-2 border-gray-200 bg-white text-gray-600 transition-colors" data-day="4">Thu</button>
-                        <button class="weekend-btn px-3 py-2 text-sm rounded-lg border-2 border-gray-200 bg-white text-gray-600 transition-colors" data-day="5">Fri</button>
-                        <button class="weekend-btn px-3 py-2 text-sm rounded-lg border-2 border-gray-200 bg-white text-gray-600 transition-colors" data-day="6">Sat</button>
+                        <button type="button" class="weekend-btn px-3 py-2 text-sm rounded-lg border-2 border-gray-200 bg-white text-gray-600 transition-colors" data-day="1">Mon</button>
+                        <button type="button" class="weekend-btn px-3 py-2 text-sm rounded-lg border-2 border-gray-200 bg-white text-gray-600 transition-colors" data-day="2">Tue</button>
+                        <button type="button" class="weekend-btn px-3 py-2 text-sm rounded-lg border-2 border-gray-200 bg-white text-gray-600 transition-colors" data-day="3">Wed</button>
+                        <button type="button" class="weekend-btn px-3 py-2 text-sm rounded-lg border-2 border-gray-200 bg-white text-gray-600 transition-colors" data-day="4">Thu</button>
+                        <button type="button" class="weekend-btn px-3 py-2 text-sm rounded-lg border-2 border-gray-200 bg-white text-gray-600 transition-colors" data-day="5">Fri</button>
+                        <button type="button" class="weekend-btn px-3 py-2 text-sm rounded-lg border-2 border-gray-200 bg-white text-gray-600 transition-colors" data-day="6">Sat</button>
+                        <button type="button" class="weekend-btn px-3 py-2 text-sm rounded-lg border-2 border-gray-200 bg-white text-gray-600 transition-colors" data-day="0">Sun</button>
                     </div>
                     <p class="text-gray-400 text-xs mt-2">Selected: <span id="weekendSummary">Saturday and Sunday</span></p>
                 </div>
             </div>
         </section>
 
+        <!-- Error -->
+        <div id="formError" class="hidden mb-3 px-4 py-3 rounded-xl bg-red-50 border border-red-100 text-red-700 text-sm" role="alert"></div>
+
         <!-- Generate Button -->
-        <button onclick="generatePlan()" id="generateBtn" class="w-full h-12 bg-primary-600 text-white font-semibold rounded-xl hover:bg-primary-700 transition-colors active:scale-[0.99] shadow-sm flex items-center justify-center gap-2">
+        <button type="button" onclick="generatePlan({ scroll: true })" id="generateBtn" class="w-full h-12 bg-primary-600 text-white font-semibold rounded-xl hover:bg-primary-700 transition-colors active:scale-[0.99] shadow-sm flex items-center justify-center gap-2">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
             </svg>
-            Generate Optimized Plan
+            <span id="generateLabel">Generate Optimized Plan</span>
         </button>
 
         <!-- Results Section -->
-        <section id="results" class="hidden mt-6">
+        <section id="results" class="hidden mt-6 scroll-mt-4">
             <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                <div class="px-5 py-4 border-b border-gray-100 bg-gradient-to-r from-success-50 to-white">
-                    <h2 class="text-success-700 font-semibold text-lg flex items-center gap-2">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                        Your Optimized Plan
-                    </h2>
+                <div class="px-5 py-4 border-b border-gray-100 bg-gradient-to-r from-success-50 to-white flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-success-700 font-semibold text-lg flex items-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <span id="planTitle">Your Optimized Plan</span>
+                        </h2>
+                        <p id="planSubtitle" class="text-xs text-gray-500 mt-0.5"></p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="resetPlanBtn" onclick="resetPlan()" class="hidden h-9 px-3 text-sm rounded-lg border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 font-medium">↺ Re-optimize</button>
+                        <button type="button" onclick="openSaveDialog()" class="h-9 px-3 text-sm rounded-lg bg-primary-600 text-white hover:bg-primary-700 font-medium">💾 Save plan</button>
+                    </div>
+                </div>
+
+                <!-- Save dialog (inline) -->
+                <div id="saveDialog" class="hidden px-5 py-4 border-b border-gray-100 bg-primary-50/50">
+                    <label for="savePlanName" class="block text-gray-600 text-xs font-medium uppercase tracking-wide mb-1.5">Plan name</label>
+                    <div class="flex flex-wrap gap-2">
+                        <input type="text" id="savePlanName" maxlength="60" class="flex-1 min-w-[12rem] h-10 px-3 text-sm bg-white border border-gray-200 rounded-lg focus:border-primary-400">
+                        <button type="button" onclick="savePlan()" class="h-10 px-4 text-sm rounded-lg bg-primary-600 text-white hover:bg-primary-700 font-medium">Save</button>
+                        <button type="button" onclick="closeSaveDialog()" class="h-10 px-3 text-sm rounded-lg text-gray-500 hover:bg-gray-100">Cancel</button>
+                    </div>
+                    <div class="mt-3 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+                        <span>Or share it:</span>
+                        <button type="button" onclick="copyShareLink()" class="px-2.5 py-1 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 font-medium">🔗 Copy link to this plan</button>
+                    </div>
                 </div>
 
                 <!-- Stats Summary -->
                 <div class="p-5 border-b border-gray-100">
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         <div class="bg-primary-50 rounded-xl p-3 text-center">
-                            <div class="text-2xl font-bold text-primary-700" id="statPtoDays">0</div>
-                            <div class="text-xs text-primary-600">PTO Days</div>
+                            <div class="text-2xl font-bold text-primary-700" id="statUsed">0</div>
+                            <div class="text-xs text-primary-600" id="statUsedLabel">Vacation days used</div>
                         </div>
-                        <div class="bg-blue-50 rounded-xl p-3 text-center">
-                            <div class="text-2xl font-bold text-blue-700" id="statHolidays">0</div>
-                            <div class="text-xs text-blue-600">Public Holidays</div>
-                        </div>
-                        <div class="bg-gray-100 rounded-xl p-3 text-center">
-                            <div class="text-2xl font-bold text-gray-700" id="statWeekends">0</div>
-                            <div class="text-xs text-gray-600">Weekend Days</div>
+                        <div class="bg-amber-50 rounded-xl p-3 text-center">
+                            <div class="text-2xl font-bold text-amber-700" id="statHours">0</div>
+                            <div class="text-xs text-amber-600">Work hours skipped</div>
                         </div>
                         <div class="bg-success-50 rounded-xl p-3 text-center">
-                            <div class="text-2xl font-bold text-success-700" id="statTotalOff">0</div>
-                            <div class="text-xs text-success-600">Total Days Off</div>
+                            <div class="text-2xl font-bold text-success-700" id="statDaysOff">0</div>
+                            <div class="text-xs text-success-600">Days off in a row</div>
+                        </div>
+                        <div class="bg-gray-100 rounded-xl p-3 text-center">
+                            <div class="text-2xl font-bold text-gray-700" id="statRatio">0×</div>
+                            <div class="text-xs text-gray-600">Days off per day used</div>
                         </div>
                     </div>
+                    <div id="budgetBar" class="mt-4"></div>
+                    <div id="insights" class="mt-4 space-y-2"></div>
                 </div>
 
                 <!-- Breaks Overview -->
                 <div class="p-5 border-b border-gray-100">
                     <h3 class="font-semibold text-gray-800 mb-3">Your Breaks</h3>
-                    <div id="breaksOverview" class="space-y-2">
-                        <!-- Breaks will be listed here -->
-                    </div>
+                    <div id="breaksOverview" class="space-y-2"></div>
+                </div>
+
+                <!-- Short day value -->
+                <div id="shortValueSection" class="hidden p-5 border-b border-gray-100">
+                    <h3 class="font-semibold text-gray-800 mb-1">What a day off is worth</h3>
+                    <p class="text-xs text-gray-500 mb-3">Compared to a normal <span id="shortValueWorkday"></span> workday.</p>
+                    <div id="shortValueList" class="space-y-2"></div>
                 </div>
 
                 <!-- Calendar View -->
-                <div class="p-5">
-                    <h3 class="font-semibold text-gray-800 mb-3">Calendar View</h3>
-                    <div id="resultsCalendar" class="space-y-4">
-                        <!-- Calendar months will be rendered here -->
+                <div class="p-5 border-b border-gray-100">
+                    <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+                        <h3 class="font-semibold text-gray-800">Calendar</h3>
+                        <p class="text-xs text-gray-500">✏️ Click a workday to add or remove vacation</p>
                     </div>
+                    <div id="resultsCalendar" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
 
                     <!-- Legend -->
-                    <div class="mt-4 flex flex-wrap gap-3 text-xs">
-                        <div class="flex items-center gap-1">
-                            <span class="w-4 h-4 rounded bg-[#d1fae5]"></span>
-                            <span class="text-gray-600">PTO</span>
+                    <div class="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs">
+                        <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-[#10b981]"></span><span class="text-gray-600">Vacation</span></div>
+                        <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-[#c7d2fe]"></span><span class="text-gray-600">Pre-booked</span></div>
+                        <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-[#d1fae5]"></span><span class="text-gray-600">Free day in a break</span></div>
+                        <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-[#dbeafe]"></span><span class="text-gray-600">Public holiday</span></div>
+                        <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-[#f3f4f6]"></span><span class="text-gray-600">Weekend</span></div>
+                        <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-[#fef3c7]"></span><span class="text-gray-600">Company day off</span></div>
+                        <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded" style="box-shadow: inset 0 0 0 1.5px #fb923c"></span><span class="text-gray-600">Short day (hours shown)</span></div>
+                    </div>
+                </div>
+
+                <!-- Norwegian message -->
+                <div class="p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                        <h3 class="font-semibold text-gray-800">Message to share <span class="text-xs font-normal text-gray-400">(norsk)</span></h3>
+                        <div class="inline-flex rounded-lg bg-gray-100 p-1" role="group" aria-label="Message type">
+                            <button type="button" class="seg-btn msg-btn px-3 py-1 text-xs rounded-md text-gray-600 font-medium" data-msg="inform" aria-pressed="true">Informere</button>
+                            <button type="button" class="seg-btn msg-btn px-3 py-1 text-xs rounded-md text-gray-600 font-medium" data-msg="apply" aria-pressed="false">Søke om ferie</button>
                         </div>
-                        <div class="flex items-center gap-1">
-                            <span class="w-4 h-4 rounded bg-[#dbeafe]"></span>
-                            <span class="text-gray-600">Public Holiday</span>
-                        </div>
-                        <div class="flex items-center gap-1">
-                            <span class="w-4 h-4 rounded bg-[#f3f4f6]"></span>
-                            <span class="text-gray-600">Weekend</span>
-                        </div>
-                        <div class="flex items-center gap-1">
-                            <span class="w-4 h-4 rounded bg-[#fef3c7]"></span>
-                            <span class="text-gray-600">Company Day Off</span>
-                        </div>
+                    </div>
+                    <p class="text-xs text-gray-500 mb-3">Ready to paste into Slack, Teams or an e-mail. You can edit the text before copying.</p>
+                    <div class="flex items-center gap-2 mb-2">
+                        <label for="msgName" class="text-sm text-gray-600">Your name</label>
+                        <input type="text" id="msgName" maxlength="60" placeholder="Optional"
+                            class="flex-1 max-w-xs h-9 px-3 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-primary-400">
+                    </div>
+                    <textarea id="messageText" rows="9" class="w-full p-3 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:border-primary-400 font-sans leading-relaxed"></textarea>
+                    <div class="mt-2 flex items-center gap-3">
+                        <button type="button" onclick="copyMessage()" id="copyMessageBtn" class="h-9 px-4 text-sm rounded-lg bg-gray-900 text-white hover:bg-gray-700 font-medium">📋 Copy message</button>
+                        <span id="messageEditedNote" class="hidden text-xs text-gray-400">Edited by you — <button type="button" class="underline hover:text-gray-600" onclick="regenerateMessage()">regenerate</button></span>
                     </div>
                 </div>
             </div>
@@ -474,15 +585,63 @@
         </footer>
     </div>
 
+    <!-- Toast -->
+    <div id="toast" class="toast fixed bottom-6 left-1/2 -translate-x-1/2 translate-y-2 opacity-0 pointer-events-none px-4 py-2.5 rounded-xl bg-gray-900 text-white text-sm shadow-lg" role="status" aria-live="polite"></div>
+
     <script>
+        // ------------------------------------------------------------------
         // State
-        let selectedStyle = 'balanced';
-        let weekendDays = [0, 6]; // Sunday and Saturday
-        let prebookedDays = new Set();
-        let companyDays = new Set();
-        let currentCalendarMonth = new Date();
-        let prebookedCalendarMonth = new Date();
-        let companyCalendarMonth = new Date();
+        // ------------------------------------------------------------------
+        const TODAY = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; })();
+        const STORAGE_KEY = 'holidayOptimizer.savedPlans.v1';
+
+        const state = {
+            style: 'balanced',
+            unit: 'days',              // 'days' | 'hours'
+            weekendDays: [0, 6],
+            prebooked: new Set(),
+            company: new Set(),
+            shortDays: new Map(),      // dateStr -> hours worked that day
+            paintMode: 'short',
+            calMonth: new Date(TODAY.getFullYear(), TODAY.getMonth(), 1),
+            plan: null,                // { pto: Set<dateStr>, edited: bool }
+            planName: null,            // name from preset / loaded plan
+            msgType: 'inform',
+            msgEdited: false
+        };
+
+        const STYLE_CONFIG = {
+            balanced:     { name: 'Balanced Mix',        min: 3,  max: 16, p: 1.4 },
+            longWeekends: { name: 'Long Weekends',       min: 3,  max: 4,  p: 1.6 },
+            miniBreaks:   { name: 'Mini Breaks',         min: 5,  max: 6,  p: 1.6 },
+            weekLong:     { name: 'Week-long Breaks',    min: 7,  max: 9,  p: 1.6 },
+            extended:     { name: 'Extended Vacations',  min: 10, max: 16, p: 1.6 }
+        };
+
+        const PRESETS = {
+            christmas2026: {
+                name: 'Christmas 2026',
+                country: 'NO',
+                timeframe: { type: 'range', start: '2026-12-01', end: '2027-01-10' },
+                budget: 5,
+                unit: 'days',
+                workday: '7:35',
+                style: 'balanced',
+                weekendDays: [0, 6],
+                shortDays: {
+                    '2026-12-24': 4,
+                    '2026-12-28': 6,
+                    '2026-12-29': 6,
+                    '2026-12-30': 6,
+                    '2026-12-31': 4
+                },
+                prebooked: [],
+                company: []
+            }
+        };
+
+        const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        const DAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
         // Public holidays data by country
         const publicHolidays = {
@@ -1033,12 +1192,14 @@
             }
         };
 
-        // Utility functions
+        // ------------------------------------------------------------------
+        // Utilities
+        // ------------------------------------------------------------------
         function formatDate(date) {
-            const year = date.getFullYear();
-            const month = String(date.getMonth() + 1).padStart(2, '0');
-            const day = String(date.getDate()).padStart(2, '0');
-            return `${year}-${month}-${day}`;
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
         }
 
         function parseDate(dateStr) {
@@ -1046,593 +1207,1278 @@
             return new Date(year, month - 1, day);
         }
 
+        function addDays(date, n) {
+            const d = new Date(date);
+            d.setDate(d.getDate() + n);
+            return d;
+        }
+
+        function $(id) { return document.getElementById(id); }
+
+        function escapeHtml(s) {
+            return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        // "7:35", "7.58", "7,5", "7h35" -> hours as number (or NaN)
+        function parseHours(str) {
+            const s = String(str).trim().toLowerCase();
+            const hm = s.match(/^(\d{1,2})\s*[:h]\s*(\d{1,2})\s*m?$/);
+            if (hm) return Number(hm[1]) + Number(hm[2]) / 60;
+            const n = parseFloat(s.replace(',', '.').replace(/h$/, ''));
+            return Number.isFinite(n) ? n : NaN;
+        }
+
+        function fmtDuration(h) {
+            const total = Math.round(h * 60);
+            const hh = Math.floor(total / 60);
+            const mm = total % 60;
+            if (hh === 0) return `${mm}m`;
+            return mm ? `${hh}h ${mm}m` : `${hh}h`;
+        }
+
+        function fmtNum(n, digits = 1) {
+            return Number(n.toFixed(digits)).toString();
+        }
+
+        function fmtShortDate(date) {
+            return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        }
+
+        function plural(n, word) {
+            return `${fmtNum(n)} ${word}${Math.abs(n - 1) < 1e-9 ? '' : 's'}`;
+        }
+
+        function workdayHours() {
+            const h = parseHours($('workdayLength').value);
+            return h > 0 && h <= 24 ? h : 7.5;
+        }
+
+        function shortDefaultHours() {
+            const h = parseHours($('shortDefaultHours').value);
+            return h >= 0 && h < 24 ? h : 4;
+        }
+
+        function budgetValue() {
+            const v = parseFloat(String($('ptoBudget').value).replace(',', '.'));
+            return Number.isFinite(v) ? v : 0;
+        }
+
+        function weekStartsOn() {
+            return ['US', 'CA'].includes($('country').value) ? 0 : 1;
+        }
+
         function isWeekend(date) {
-            return weekendDays.includes(date.getDay());
+            return state.weekendDays.includes(date.getDay());
+        }
+
+        function holidayMap(country) {
+            const map = new Map();
+            const data = publicHolidays[country];
+            if (!data) return map;
+            Object.keys(data).forEach(k => {
+                if (Array.isArray(data[k])) data[k].forEach(h => map.set(h.date, h.name));
+            });
+            return map;
         }
 
         function getTimeframe() {
             const selected = document.querySelector('input[name="timeframe"]:checked').value;
-            const today = new Date();
-
-            if (selected === '2025') {
-                return { start: new Date(2025, 0, 1), end: new Date(2025, 11, 31) };
-            } else if (selected === '2026') {
-                return { start: new Date(2026, 0, 1), end: new Date(2026, 11, 31) };
-            } else if (selected === 'today') {
-                return { start: today, end: new Date(today.getFullYear(), 11, 31) };
-            } else {
-                const month = parseInt(document.getElementById('customMonth').value);
-                const year = parseInt(document.getElementById('customYear').value);
-                const start = new Date(year, month, 1);
-                const end = new Date(year + 1, month, 0);
-                return { start, end };
+            if (selected === '2026' || selected === '2027') {
+                const y = Number(selected);
+                return { start: new Date(y, 0, 1), end: new Date(y, 11, 31) };
             }
+            if (selected === 'today') {
+                return { start: new Date(TODAY), end: new Date(TODAY.getFullYear(), 11, 31) };
+            }
+            if (selected === 'custom') {
+                const month = parseInt($('customMonth').value);
+                const year = parseInt($('customYear').value);
+                return { start: new Date(year, month, 1), end: new Date(year + 1, month, 0) };
+            }
+            const s = $('rangeStart').value, e = $('rangeEnd').value;
+            if (!s || !e) return null;
+            const start = parseDate(s), end = parseDate(e);
+            if (end < start) return null;
+            return { start, end };
         }
 
-        function getHolidaysInRange(country, start, end) {
-            if (!publicHolidays[country]) return [];
-
-            const holidays = [];
-            const startYear = start.getFullYear();
-            const endYear = end.getFullYear();
-
-            for (let year = startYear; year <= endYear; year++) {
-                const yearHolidays = publicHolidays[country][year] || [];
-                yearHolidays.forEach(h => {
-                    const date = parseDate(h.date);
-                    if (date >= start && date <= end) {
-                        holidays.push({ ...h, date });
-                    }
-                });
-            }
-
-            return holidays;
-        }
-
-        // Section toggle
-        function toggleSection(sectionId) {
-            const content = document.getElementById(sectionId + 'Content');
-            const chevron = document.getElementById(sectionId + 'Chevron');
-
-            if (content.classList.contains('hidden')) {
-                content.classList.remove('hidden');
-                chevron.style.transform = 'rotate(0deg)';
-            } else {
-                content.classList.add('hidden');
-                chevron.style.transform = 'rotate(-90deg)';
-            }
-        }
-
-        // Style selection
-        function selectStyle(style) {
-            selectedStyle = style;
-            document.querySelectorAll('.style-option').forEach(el => {
-                el.classList.remove('selected', 'border-primary-500', 'bg-primary-50/50');
-                el.classList.add('border-gray-200');
-            });
-            const selected = document.querySelector(`.style-option[data-style="${style}"]`);
-            selected.classList.add('selected', 'border-primary-500', 'bg-primary-50/50');
-            selected.classList.remove('border-gray-200');
-
-            const styleNames = {
-                balanced: 'Balanced Mix',
-                longWeekends: 'Long Weekends',
-                miniBreaks: 'Mini Breaks',
-                weekLong: 'Week-long Breaks',
-                extended: 'Extended Vacations'
+        // ------------------------------------------------------------------
+        // Settings snapshot (presets, save/load, share link)
+        // ------------------------------------------------------------------
+        function getSettings() {
+            return {
+                country: $('country').value,
+                timeframe: {
+                    type: document.querySelector('input[name="timeframe"]:checked').value,
+                    month: $('customMonth').value,
+                    year: $('customYear').value,
+                    start: $('rangeStart').value,
+                    end: $('rangeEnd').value
+                },
+                budget: budgetValue(),
+                unit: state.unit,
+                workday: $('workdayLength').value,
+                style: state.style,
+                weekendDays: [...state.weekendDays],
+                shortDays: Object.fromEntries(state.shortDays),
+                prebooked: [...state.prebooked],
+                company: [...state.company]
             };
-            document.getElementById('styleSummary').textContent = styleNames[style];
         }
 
-        // Weekend customization
-        function initWeekendButtons() {
-            document.querySelectorAll('.weekend-btn').forEach(btn => {
-                const day = parseInt(btn.dataset.day);
-                if (weekendDays.includes(day)) {
-                    btn.classList.add('bg-primary-500', 'text-white', 'border-primary-500');
-                    btn.classList.remove('bg-white', 'text-gray-600', 'border-gray-200');
-                }
+        function applySettings(s) {
+            $('country').value = s.country || '';
+            const tf = s.timeframe || { type: '2026' };
+            if (tf.month != null) $('customMonth').value = tf.month;
+            if (tf.year != null) $('customYear').value = tf.year;
+            if (tf.start) $('rangeStart').value = tf.start;
+            if (tf.end) $('rangeEnd').value = tf.end;
+            const radio = document.querySelector(`input[name="timeframe"][value="${tf.type}"]`) || document.querySelector('input[name="timeframe"][value="2026"]');
+            radio.checked = true;
 
-                btn.addEventListener('click', () => {
-                    const day = parseInt(btn.dataset.day);
-                    if (weekendDays.includes(day)) {
-                        weekendDays = weekendDays.filter(d => d !== day);
-                        btn.classList.remove('bg-primary-500', 'text-white', 'border-primary-500');
-                        btn.classList.add('bg-white', 'text-gray-600', 'border-gray-200');
-                    } else {
-                        weekendDays.push(day);
-                        btn.classList.add('bg-primary-500', 'text-white', 'border-primary-500');
-                        btn.classList.remove('bg-white', 'text-gray-600', 'border-gray-200');
-                    }
-                    updateWeekendSummary();
-                });
-            });
+            $('ptoBudget').value = s.budget ?? 25;
+            $('workdayLength').value = s.workday || '7:30';
+            setUnit(s.unit || 'days', { convert: false });
+            selectStyle(s.style || 'balanced');
+            state.weekendDays = Array.isArray(s.weekendDays) ? [...s.weekendDays] : [0, 6];
+            state.shortDays = new Map(Object.entries(s.shortDays || {}).map(([k, v]) => [k, Number(v)]));
+            state.prebooked = new Set(s.prebooked || []);
+            state.company = new Set(s.company || []);
+
+            const t = getTimeframe();
+            if (t) state.calMonth = new Date(t.start.getFullYear(), t.start.getMonth(), 1);
+
+            syncTimeframeOptions();
+            renderWeekendButtons();
+            updateAllSummaries();
+            renderSpecialDays();
         }
 
-        function updateWeekendSummary() {
-            const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-            const selectedDays = weekendDays.sort((a, b) => a - b).map(d => dayNames[d]);
-            document.getElementById('weekendSummary').textContent = selectedDays.length ? selectedDays.join(' and ') : 'None';
+        // ------------------------------------------------------------------
+        // Section toggle
+        // ------------------------------------------------------------------
+        function toggleSection(sectionId, forceOpen) {
+            const content = $(sectionId + 'Content');
+            const chevron = $(sectionId + 'Chevron');
+            const open = forceOpen ?? content.classList.contains('hidden');
+            content.classList.toggle('hidden', !open);
+            chevron.classList.remove('-rotate-90');
+            chevron.style.transform = open ? 'rotate(0deg)' : 'rotate(-90deg)';
         }
 
-        // Country selection
-        document.getElementById('country').addEventListener('change', function() {
-            const country = this.value;
-            if (!country) {
-                document.getElementById('holidaysList').classList.add('hidden');
-                document.getElementById('holidaysSummary').textContent = 'Select your country';
-                return;
+        // ------------------------------------------------------------------
+        // Step 1: Budget & unit
+        // ------------------------------------------------------------------
+        function setUnit(unit, { convert = true } = {}) {
+            if (convert && unit !== state.unit) {
+                const wd = workdayHours();
+                const v = budgetValue();
+                $('ptoBudget').value = unit === 'hours'
+                    ? Math.round(v * wd * 4) / 4
+                    : Math.round(v / wd);
             }
+            state.unit = unit;
+            document.querySelectorAll('.unit-btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.unit === unit)));
+            $('ptoBudget').step = unit === 'hours' ? '0.25' : '1';
+            updateBudgetHints();
+        }
 
-            const timeframe = getTimeframe();
-            const holidays = getHolidaysInRange(country, timeframe.start, timeframe.end);
+        function updateBudgetHints() {
+            const wd = workdayHours();
+            const v = budgetValue();
+            const workdaysPerWeek = 7 - state.weekendDays.length;
+            $('budgetUnitLabel').textContent = state.unit === 'hours' ? 'hours' : (v === 1 ? 'day' : 'days');
+            $('budgetHint').textContent = state.unit === 'hours'
+                ? `≈ ${fmtNum(v / wd)} normal workdays`
+                : `≈ ${fmtDuration(v * wd)} of normal work`;
 
-            document.getElementById('holidaysCount').textContent = `${holidays.length} found`;
-            document.getElementById('holidaysSummary').textContent = `${publicHolidays[country].name} - ${holidays.length} holidays`;
+            const parsed = parseHours($('workdayLength').value);
+            const valid = parsed > 0 && parsed <= 24;
+            $('workdayLength').classList.toggle('border-red-300', !valid);
+            $('workdayHint').textContent = valid
+                ? `${fmtDuration(wd)} per day · ${fmtDuration(wd * workdaysPerWeek)} per week`
+                : 'Write e.g. 7:35 or 7.58';
 
-            const listContent = document.getElementById('holidaysListContent');
-            listContent.innerHTML = holidays.map(h => `
-                <div class="flex items-center justify-between py-1.5 border-b border-gray-100 last:border-0">
-                    <span class="text-gray-700">${h.name}</span>
-                    <span class="text-gray-400 text-xs">${h.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
-                </div>
-            `).join('');
+            $('unitHelp').innerHTML = state.unit === 'days'
+                ? '<strong class="font-medium text-gray-700">Whole days:</strong> every day off costs 1 day, even a short one. Typical for regular vacation (ferie).'
+                : '<strong class="font-medium text-gray-700">Hours:</strong> a day off costs the hours you would have worked. Typical for flex time / time off in lieu (avspasering) — short days are cheap.';
+        }
 
-            document.getElementById('holidaysList').classList.remove('hidden');
-        });
-
-        // Timeframe change
-        document.querySelectorAll('input[name="timeframe"]').forEach(radio => {
-            radio.addEventListener('change', function() {
-                const customOptions = document.getElementById('customTimeframeOptions');
-                if (this.value === 'custom') {
-                    customOptions.classList.remove('hidden');
-                } else {
-                    customOptions.classList.add('hidden');
-                }
-
-                updateTimeframeSummary();
-
-                // Re-trigger country selection to update holidays
-                const countrySelect = document.getElementById('country');
-                if (countrySelect.value) {
-                    countrySelect.dispatchEvent(new Event('change'));
-                }
-            });
-        });
+        // ------------------------------------------------------------------
+        // Step 2: Timeframe
+        // ------------------------------------------------------------------
+        function syncTimeframeOptions() {
+            const v = document.querySelector('input[name="timeframe"]:checked').value;
+            $('customTimeframeOptions').classList.toggle('hidden', v !== 'custom');
+            $('rangeTimeframeOptions').classList.toggle('hidden', v !== 'range');
+        }
 
         function updateTimeframeSummary() {
             const selected = document.querySelector('input[name="timeframe"]:checked').value;
-            const summary = document.getElementById('timeframeSummary');
-
-            if (selected === '2025') {
-                summary.textContent = 'Calendar Year 2025';
-            } else if (selected === '2026') {
-                summary.textContent = 'Calendar Year 2026';
+            const summary = $('timeframeSummary');
+            const tf = getTimeframe();
+            if (selected === '2026' || selected === '2027') {
+                summary.textContent = `Calendar Year ${selected}`;
             } else if (selected === 'today') {
-                const today = new Date();
-                summary.textContent = `From ${today.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} to Dec 31`;
+                summary.textContent = `From ${TODAY.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} to Dec 31`;
+            } else if (selected === 'custom') {
+                summary.textContent = `12 months from ${MONTH_NAMES[$('customMonth').value]} ${$('customYear').value}`;
+            } else if (tf) {
+                const opts = { month: 'short', day: 'numeric', year: 'numeric' };
+                summary.textContent = `${tf.start.toLocaleDateString('en-US', opts)} – ${tf.end.toLocaleDateString('en-US', opts)}`;
             } else {
-                const month = document.getElementById('customMonth').value;
-                const year = document.getElementById('customYear').value;
-                const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-                summary.textContent = `12 months from ${monthNames[month]} ${year}`;
+                summary.textContent = 'Pick a valid date range';
             }
         }
 
-        // Calendar rendering
-        function renderMiniCalendar(containerId, month, onDateClick, highlightSet, highlightClass) {
-            const container = document.getElementById(containerId);
-            const year = month.getFullYear();
-            const monthNum = month.getMonth();
+        // ------------------------------------------------------------------
+        // Step 3: Style
+        // ------------------------------------------------------------------
+        function selectStyle(style) {
+            state.style = style;
+            document.querySelectorAll('.style-option').forEach(el => {
+                const on = el.dataset.style === style;
+                el.classList.toggle('selected', on);
+                el.classList.toggle('border-primary-500', on);
+                el.classList.toggle('bg-primary-50/50', on);
+                el.classList.toggle('border-gray-200', !on);
+            });
+            $('styleSummary').textContent = STYLE_CONFIG[style].name;
+        }
 
-            const firstDay = new Date(year, monthNum, 1);
-            const lastDay = new Date(year, monthNum + 1, 0);
-            const startDay = firstDay.getDay();
+        // ------------------------------------------------------------------
+        // Step 4: Holidays
+        // ------------------------------------------------------------------
+        function getHolidaysInRange(country, start, end) {
+            const out = [];
+            holidayMap(country).forEach((name, ds) => {
+                const date = parseDate(ds);
+                if (date >= start && date <= end) out.push({ date, name });
+            });
+            return out.sort((a, b) => a.date - b.date);
+        }
 
-            const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        function updateHolidays() {
+            const country = $('country').value;
+            if (!country) {
+                $('holidaysList').classList.add('hidden');
+                $('holidaysSummary').textContent = 'Select your country';
+                return;
+            }
+            const tf = getTimeframe();
+            const holidays = tf ? getHolidaysInRange(country, tf.start, tf.end) : [];
+            $('holidaysCount').textContent = `${holidays.length} found`;
+            $('holidaysSummary').textContent = `${publicHolidays[country].name} – ${holidays.length} holiday${holidays.length === 1 ? '' : 's'}`;
+            $('holidaysListContent').innerHTML = holidays.length ? holidays.map(h => `
+                <div class="flex items-center justify-between py-1.5 border-b border-gray-100 last:border-0">
+                    <span class="text-gray-700">${escapeHtml(h.name)}</span>
+                    <span class="text-gray-400 text-xs">${fmtShortDate(h.date)}</span>
+                </div>`).join('') : '<p class="text-gray-400 text-xs">No public holidays in this timeframe.</p>';
+            $('holidaysList').classList.remove('hidden');
+        }
+
+        // ------------------------------------------------------------------
+        // Step 5: Short & special days
+        // ------------------------------------------------------------------
+        function setPaintMode(mode) {
+            state.paintMode = mode;
+            document.querySelectorAll('.paint-btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.paint === mode)));
+            $('shortHoursRow').classList.toggle('hidden', mode !== 'short');
+            $('paintHelp').textContent = {
+                short: 'A workday with fewer hours than normal, e.g. Christmas Eve or a day before a holiday. Click again to remove.',
+                prebooked: 'Vacation you have already booked. It counts against your budget and the optimizer plans around it.',
+                company: 'Days the whole workplace is closed that aren\'t public holidays. These are free days off.'
+            }[mode];
+        }
+
+        function dayKind(date, ds, hol) {
+            if (isWeekend(date)) return 'weekend';
+            if (hol.has(ds)) return 'holiday';
+            if (state.company.has(ds)) return 'company';
+            return 'work';
+        }
+
+        function calendarHeader() {
+            const ws = weekStartsOn();
+            let html = '<div class="grid grid-cols-7 gap-0.5 text-center mb-1">';
+            for (let i = 0; i < 7; i++) html += `<div class="text-xs font-medium text-gray-400 py-1">${DAY_LETTERS[(ws + i) % 7]}</div>`;
+            return html + '</div>';
+        }
+
+        function leadingBlanks(firstOfMonth) {
+            return (firstOfMonth.getDay() - weekStartsOn() + 7) % 7;
+        }
+
+        function renderSpecialDays() {
+            const container = $('specialCalendar');
+            const hol = holidayMap($('country').value);
+            const year = state.calMonth.getFullYear();
+            const month = state.calMonth.getMonth();
+            const first = new Date(year, month, 1);
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
 
             let html = `
                 <div class="flex items-center justify-between mb-2">
-                    <button onclick="changeCalendarMonth('${containerId}', -1)" class="p-1 hover:bg-gray-200 rounded transition-colors">
+                    <button type="button" onclick="changeSpecialMonth(-1)" class="p-1.5 hover:bg-gray-200 rounded transition-colors" aria-label="Previous month">
                         <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
                     </button>
-                    <span class="text-sm font-medium text-gray-700">${monthNames[monthNum]} ${year}</span>
-                    <button onclick="changeCalendarMonth('${containerId}', 1)" class="p-1 hover:bg-gray-200 rounded transition-colors">
+                    <span class="text-sm font-medium text-gray-700">${MONTH_NAMES[month]} ${year}</span>
+                    <button type="button" onclick="changeSpecialMonth(1)" class="p-1.5 hover:bg-gray-200 rounded transition-colors" aria-label="Next month">
                         <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
                     </button>
                 </div>
-                <div class="grid grid-cols-7 gap-0.5 text-center mb-1">
-                    <div class="text-xs font-medium text-gray-400 py-1">S</div>
-                    <div class="text-xs font-medium text-gray-400 py-1">M</div>
-                    <div class="text-xs font-medium text-gray-400 py-1">T</div>
-                    <div class="text-xs font-medium text-gray-400 py-1">W</div>
-                    <div class="text-xs font-medium text-gray-400 py-1">T</div>
-                    <div class="text-xs font-medium text-gray-400 py-1">F</div>
-                    <div class="text-xs font-medium text-gray-400 py-1">S</div>
-                </div>
-                <div class="grid grid-cols-7 gap-0.5">
-            `;
+                ${calendarHeader()}
+                <div class="grid grid-cols-7 gap-0.5">`;
 
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
+            for (let i = 0; i < leadingBlanks(first); i++) html += '<div class="calendar-day outside"></div>';
 
-            // Empty cells before first day
-            for (let i = 0; i < startDay; i++) {
-                html += `<div class="calendar-day outside"></div>`;
+            for (let day = 1; day <= daysInMonth; day++) {
+                const date = new Date(year, month, day);
+                const ds = formatDate(date);
+                const kind = dayKind(date, ds, hol);
+                let cls = 'calendar-day';
+                let title = fmtShortDate(date);
+                let badge = '';
+                if (date.getTime() === TODAY.getTime()) cls += ' today';
+                if (kind === 'weekend') { cls += ' weekend-day'; title += ' · weekend'; }
+                else if (kind === 'holiday') { cls += ' holiday-day'; title += ` · ${hol.get(ds)}`; }
+                else if (kind === 'company') { cls += ' company-day'; title += ' · company day off'; }
+                if (kind === 'work' && state.prebooked.has(ds)) { cls += ' prebooked-day'; title += ' · pre-booked'; }
+                if (kind === 'work' && state.shortDays.has(ds)) {
+                    const h = state.shortDays.get(ds);
+                    cls += ' short-day';
+                    title += ` · short day (${fmtDuration(h)})`;
+                    badge = `<span class="short-badge">${fmtNum(h)}h</span>`;
+                }
+                const disabled = kind === 'weekend' || kind === 'holiday';
+                html += `<button type="button" class="${cls}" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}" ${disabled ? 'disabled' : ''} onclick="paintDay('${ds}')">${day}${badge}</button>`;
             }
-
-            // Days of month
-            for (let day = 1; day <= lastDay.getDate(); day++) {
-                const date = new Date(year, monthNum, day);
-                const dateStr = formatDate(date);
-                const isToday = date.getTime() === today.getTime();
-                const isSelected = highlightSet.has(dateStr);
-
-                let classes = 'calendar-day';
-                if (isToday) classes += ' today';
-                if (isSelected) classes += ` ${highlightClass}`;
-
-                html += `<div class="${classes}" data-date="${dateStr}" onclick="toggleCalendarDate('${containerId}', '${dateStr}')">${day}</div>`;
-            }
-
             html += '</div>';
+            container.innerHTML = html;
+            renderSpecialLists();
+        }
+
+        function changeSpecialMonth(delta) {
+            state.calMonth = new Date(state.calMonth.getFullYear(), state.calMonth.getMonth() + delta, 1);
+            renderSpecialDays();
+        }
+
+        function paintDay(ds) {
+            const mode = state.paintMode;
+            if (mode === 'short') {
+                if (state.shortDays.has(ds)) state.shortDays.delete(ds);
+                else state.shortDays.set(ds, shortDefaultHours());
+            } else if (mode === 'prebooked') {
+                if (state.prebooked.has(ds)) state.prebooked.delete(ds);
+                else { state.prebooked.add(ds); state.company.delete(ds); }
+            } else if (mode === 'company') {
+                if (state.company.has(ds)) state.company.delete(ds);
+                else { state.company.add(ds); state.prebooked.delete(ds); }
+            }
+            onSettingsChanged();
+        }
+
+        function setShortHours(ds, value) {
+            const h = parseHours(value);
+            if (h >= 0 && h < 24) {
+                state.shortDays.set(ds, h);
+                onSettingsChanged({ keepSpecialFocus: true });
+            }
+        }
+
+        function removeSpecial(type, ds) {
+            if (type === 'short') state.shortDays.delete(ds);
+            if (type === 'prebooked') state.prebooked.delete(ds);
+            if (type === 'company') state.company.delete(ds);
+            onSettingsChanged();
+        }
+
+        function clearSpecial() {
+            state.shortDays.clear();
+            state.prebooked.clear();
+            state.company.clear();
+            onSettingsChanged();
+        }
+
+        function renderSpecialLists() {
+            const wd = workdayHours();
+            const sorted = arr => [...arr].sort();
+            const short = sorted(state.shortDays.keys());
+            const pre = sorted(state.prebooked);
+            const comp = sorted(state.company);
+            let html = '';
+
+            if (short.length) {
+                html += `<div>
+                    <div class="text-xs font-medium uppercase tracking-wide text-orange-600 mb-1.5">⏱ Short days</div>
+                    <div class="space-y-1">${short.map(ds => {
+                        const h = state.shortDays.get(ds);
+                        const pct = Math.round(h / wd * 100);
+                        return `<div class="flex items-center gap-2 text-sm bg-orange-50/60 rounded-lg px-3 py-1.5">
+                            <span class="w-28 text-gray-700">${fmtShortDate(parseDate(ds))}</span>
+                            <input type="text" inputmode="decimal" value="${fmtNum(h, 2)}" aria-label="Hours worked on ${ds}"
+                                onchange="setShortHours('${ds}', this.value)"
+                                class="w-14 h-7 px-1 text-center text-sm bg-white border border-orange-200 rounded-md font-semibold">
+                            <span class="text-gray-500 text-xs">h · ${pct}% of a normal day</span>
+                            <button type="button" onclick="removeSpecial('short','${ds}')" class="ml-auto text-gray-400 hover:text-red-500 px-1" aria-label="Remove">✕</button>
+                        </div>`;
+                    }).join('')}</div>
+                </div>`;
+            }
+            const chipList = (items, type, label, color) => items.length ? `
+                <div>
+                    <div class="text-xs font-medium uppercase tracking-wide ${color} mb-1.5">${label}</div>
+                    <div class="flex flex-wrap gap-1.5">${items.map(ds => `
+                        <span class="inline-flex items-center gap-1 text-xs bg-gray-100 text-gray-700 rounded-full pl-2.5 pr-1 py-1">
+                            ${fmtShortDate(parseDate(ds))}
+                            <button type="button" onclick="removeSpecial('${type}','${ds}')" class="w-4 h-4 rounded-full hover:bg-gray-300 text-gray-500 leading-none" aria-label="Remove">×</button>
+                        </span>`).join('')}</div>
+                </div>` : '';
+            html += chipList(pre, 'prebooked', '📅 Pre-booked vacation', 'text-primary-600');
+            html += chipList(comp, 'company', '🏢 Company days off', 'text-amber-600');
+
+            if (html) {
+                html += '<button type="button" onclick="clearSpecial()" class="text-xs text-gray-400 hover:text-red-500 underline">Clear all marked days</button>';
+            } else {
+                html = '<p class="text-xs text-gray-400">No days marked yet.</p>';
+            }
+            $('specialLists').innerHTML = html;
+
+            const parts = [];
+            if (short.length) parts.push(`${short.length} short`);
+            if (pre.length) parts.push(`${pre.length} pre-booked`);
+            if (comp.length) parts.push(`${comp.length} company`);
+            $('specialSummary').textContent = parts.length ? parts.join(' · ') : 'None marked';
+        }
+
+        // ------------------------------------------------------------------
+        // Advanced: weekends
+        // ------------------------------------------------------------------
+        function renderWeekendButtons() {
+            document.querySelectorAll('.weekend-btn').forEach(btn => {
+                const on = state.weekendDays.includes(parseInt(btn.dataset.day));
+                btn.classList.toggle('bg-primary-500', on);
+                btn.classList.toggle('text-white', on);
+                btn.classList.toggle('border-primary-500', on);
+                btn.classList.toggle('bg-white', !on);
+                btn.classList.toggle('text-gray-600', !on);
+                btn.classList.toggle('border-gray-200', !on);
+                btn.setAttribute('aria-pressed', String(on));
+            });
+            const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+            const sorted = [...state.weekendDays].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(d => dayNames[d]);
+            $('weekendSummary').textContent = sorted.length ? sorted.join(' and ') : 'None';
+        }
+
+        // ------------------------------------------------------------------
+        // Planning model
+        // ------------------------------------------------------------------
+        function buildContext() {
+            const tf = getTimeframe();
+            const country = $('country').value;
+            const hol = holidayMap(country);
+            const wd = workdayHours();
+            const pad = 35;
+            const days = [];
+            const index = new Map();
+            for (let d = addDays(tf.start, -pad); d <= addDays(tf.end, pad); d = addDays(d, 1)) {
+                const ds = formatDate(d);
+                const kind = dayKind(d, ds, hol);
+                const hours = kind === 'work' ? (state.shortDays.has(ds) ? state.shortDays.get(ds) : wd) : 0;
+                index.set(ds, days.length);
+                days.push({ ds, date: new Date(d), kind, hours, isShort: kind === 'work' && state.shortDays.has(ds), inRange: d >= tf.start && d <= tf.end, holidayName: hol.get(ds) });
+            }
+            return { tf, country, hol, wd, days, index, unit: state.unit };
+        }
+
+        // Cost of taking a workday off, in budget units
+        function dayCost(ctx, day) {
+            return ctx.unit === 'days' ? 1 : day.hours;
+        }
+
+        // Cost expressed as "normal workdays"
+        function dayEquiv(ctx, day) {
+            return ctx.unit === 'days' ? 1 : day.hours / ctx.wd;
+        }
+
+        // Dynamic programming over the timeline: choose which workdays to take off so that the
+        // sum of break values is maximised within budget. A break's value grows faster than its
+        // length (convex), so bridging holidays and building longer breaks is rewarded; the
+        // style decides where that stops paying off.
+        function optimize(ctx) {
+            const { days } = ctx;
+            const n = days.length;
+            const cfg = STYLE_CONFIG[state.style];
+            const cap = cfg.max + 1;
+            const breakValue = L => {
+                if (L <= 2) return L;
+                let v = Math.pow(Math.min(L, cfg.max), cfg.p);
+                if (L < cfg.min) v *= 0.7;
+                return v + Math.max(0, L - cfg.max);
+            };
+            const delta = new Float64Array(cap + 1);
+            for (let L = 1; L <= cap; L++) delta[L] = breakValue(L) - breakValue(L - 1);
+
+            const pto = new Set();
+            let budget = budgetValue();
+            const forcedOff = days.map(d => {
+                if (d.kind !== 'work') return true;
+                if (d.inRange && state.prebooked.has(d.ds)) {
+                    pto.add(d.ds);
+                    budget -= dayCost(ctx, d);
+                    return true;
+                }
+                return false;
+            });
+
+            const scale = ctx.unit === 'days' ? 1 : 4; // hours are planned in quarter-hours
+            const B = Math.max(0, Math.floor(budget * scale + 1e-6));
+            const costU = days.map(d => Math.max(1, Math.round(dayCost(ctx, d) * scale)));
+            const W = cap + 1;
+            const S = (B + 1) * W;
+            let cur = new Float64Array(S).fill(-Infinity);
+            let next = new Float64Array(S);
+            cur[0] = 0;
+            const prevR = new Uint8Array(n * S);
+            const took = new Uint8Array(n * S);
+
+            for (let i = 0; i < n; i++) {
+                next.fill(-Infinity);
+                const base = i * S;
+                const d = days[i];
+                const canTake = !forcedOff[i] && d.inRange;
+                // Whole-day counting: at equal value, prefer skipping full days over short ones
+                const bonus = ctx.unit === 'days' ? 0.002 * d.hours / ctx.wd : 0;
+                for (let c = 0; c <= B; c++) {
+                    for (let r = 0; r < W; r++) {
+                        const val = cur[c * W + r];
+                        if (val === -Infinity) continue;
+                        const nr = Math.min(r + 1, cap);
+                        const add = r + 1 <= cap ? delta[r + 1] : 1;
+                        if (forcedOff[i]) {
+                            const idx = c * W + nr;
+                            if (val + add > next[idx]) { next[idx] = val + add; prevR[base + idx] = r; took[base + idx] = 0; }
+                            continue;
+                        }
+                        // work this day
+                        let idx = c * W;
+                        if (val > next[idx]) { next[idx] = val; prevR[base + idx] = r; took[base + idx] = 0; }
+                        // take it off
+                        if (canTake) {
+                            const nc = c + costU[i];
+                            if (nc <= B) {
+                                idx = nc * W + nr;
+                                const nv = val + add + bonus;
+                                if (nv > next[idx]) { next[idx] = nv; prevR[base + idx] = r; took[base + idx] = 1; }
+                            }
+                        }
+                    }
+                }
+                const t = cur; cur = next; next = t;
+            }
+
+            let bestIdx = 0;
+            for (let k = 1; k < S; k++) if (cur[k] > cur[bestIdx] + 1e-9) bestIdx = k;
+            let c = Math.floor(bestIdx / W), r = bestIdx % W;
+            for (let i = n - 1; i >= 0; i--) {
+                const idx = c * W + r;
+                const pr = prevR[i * S + idx];
+                if (took[i * S + idx]) { pto.add(days[i].ds); c -= costU[i]; }
+                r = pr;
+            }
+            return pto;
+        }
+
+        function analyze(ctx, pto) {
+            const { days } = ctx;
+            const n = days.length;
+            const isPto = d => d.kind === 'work' && pto.has(d.ds);
+            const off = days.map(d => d.kind !== 'work' || isPto(d));
+
+            const breaks = [];
+            let freeBreaks = 0;
+            let i = 0;
+            while (i < n) {
+                if (!off[i]) { i++; continue; }
+                let j = i; while (j + 1 < n && off[j + 1]) j++;
+                const length = j - i + 1;
+                const slice = days.slice(i, j + 1);
+                const overlaps = slice.some(d => d.inRange);
+                const ptoDays = slice.filter(isPto);
+                if (overlaps && length >= 3) {
+                    if (ptoDays.length) {
+                        breaks.push({
+                            startIdx: i, endIdx: j, length,
+                            start: days[i].date, end: days[j].date,
+                            pto: ptoDays,
+                            cost: ptoDays.reduce((s, d) => s + dayCost(ctx, d), 0),
+                            equiv: ptoDays.reduce((s, d) => s + dayEquiv(ctx, d), 0),
+                            hours: ptoDays.reduce((s, d) => s + d.hours, 0),
+                            before: i > 0 ? days[i - 1] : null,
+                            returnDay: j + 1 < n ? days[j + 1] : null,
+                            holidays: slice.filter(d => d.kind === 'holiday').map(d => d.holidayName)
+                        });
+                    } else {
+                        freeBreaks++;
+                    }
+                }
+                i = j + 1;
+            }
+
+            const allPto = days.filter(isPto);
+            const loose = allPto.filter(d => !breaks.some(b => b.pto.includes(d)));
+            return {
+                breaks, freeBreaks, loose, allPto,
+                used: allPto.reduce((s, d) => s + dayCost(ctx, d), 0),
+                equiv: allPto.reduce((s, d) => s + dayEquiv(ctx, d), 0),
+                hours: allPto.reduce((s, d) => s + d.hours, 0),
+                daysOff: breaks.reduce((s, b) => s + b.length, 0),
+                breakEquiv: breaks.reduce((s, b) => s + b.equiv, 0)
+            };
+        }
+
+        // ------------------------------------------------------------------
+        // Generate & render plan
+        // ------------------------------------------------------------------
+        function showError(msg) {
+            const el = $('formError');
+            el.textContent = msg || '';
+            el.classList.toggle('hidden', !msg);
+        }
+
+        function validate() {
+            if (budgetValue() <= 0 && state.prebooked.size === 0) return 'Enter how much vacation you have available (step 1).';
+            if (!(parseHours($('workdayLength').value) > 0)) return 'Enter the length of a normal workday, e.g. 7:30 (step 1).';
+            if (!getTimeframe()) return 'Pick a valid date range — the end date must be after the start date (step 2).';
+            if (!$('country').value) return 'Select your country so public holidays can be included (step 4).';
+            return null;
+        }
+
+        function generatePlan({ scroll = false } = {}) {
+            const err = validate();
+            showError(err);
+            if (err) {
+                if (scroll) $('formError').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
+            const ctx = buildContext();
+            state.plan = { pto: optimize(ctx), edited: false };
+            state.msgEdited = false;
+            renderPlan(ctx);
+            if (scroll) $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function resetPlan() {
+            generatePlan();
+            toast('Plan re-optimized');
+        }
+
+        // Called after any setting changes
+        function onSettingsChanged() {
+            updateAllSummaries();
+            renderSpecialDays();
+            if (!state.plan) return;
+            if (validate()) { showError(validate()); return; }
+            showError(null);
+            if (state.plan.edited) {
+                const ctx = buildContext();
+                renderPlan(ctx); // keep the user's edits, refresh numbers
+            } else {
+                generatePlan();
+            }
+        }
+
+        function toggleResultDay(ds) {
+            if (!state.plan) return;
+            if (state.plan.pto.has(ds)) state.plan.pto.delete(ds);
+            else state.plan.pto.add(ds);
+            state.plan.edited = true;
+            renderPlan(buildContext());
+        }
+
+        function removeBreak(startIdx) {
+            const ctx = buildContext();
+            const a = analyze(ctx, state.plan.pto);
+            const b = a.breaks.find(x => x.startIdx === startIdx);
+            if (!b) return;
+            b.pto.forEach(d => state.plan.pto.delete(d.ds));
+            state.plan.edited = true;
+            renderPlan(ctx);
+            toast('Break removed — click days in the calendar to add vacation elsewhere');
+        }
+
+        function fmtUsed(ctx, v) {
+            return ctx.unit === 'days' ? fmtNum(v) : fmtDuration(v);
+        }
+
+        function renderPlan(ctx) {
+            // Drop vacation days that are no longer workdays (e.g. marked as company day)
+            [...state.plan.pto].forEach(ds => {
+                const i = ctx.index.get(ds);
+                if (i === undefined || ctx.days[i].kind !== 'work') state.plan.pto.delete(ds);
+            });
+            const a = analyze(ctx, state.plan.pto);
+            const budget = budgetValue();
+
+            $('generateLabel').textContent = 'Regenerate Plan';
+            $('planTitle').textContent = state.plan.edited ? 'Your Customized Plan' : 'Your Optimized Plan';
+            $('planSubtitle').textContent = `${state.planName ? state.planName + ' · ' : ''}${$('timeframeSummary').textContent} · ${publicHolidays[ctx.country].name}`;
+            $('resetPlanBtn').classList.toggle('hidden', !state.plan.edited);
+
+            // Stats
+            $('statUsed').textContent = fmtUsed(ctx, a.used);
+            $('statUsedLabel').textContent = ctx.unit === 'days' ? 'Vacation days used' : 'Vacation hours used';
+            $('statHours').textContent = fmtDuration(a.hours);
+            $('statDaysOff').textContent = a.daysOff;
+            $('statRatio').textContent = a.equiv > 0 ? `${fmtNum(a.daysOff / a.equiv)}×` : '–';
+
+            // Budget bar
+            const pct = budget > 0 ? Math.min(100, a.used / budget * 100) : 100;
+            const over = a.used > budget + 1e-9;
+            const leftover = budget - a.used;
+            $('budgetBar').innerHTML = `
+                <div class="flex justify-between text-xs mb-1">
+                    <span class="text-gray-600">Budget: <strong>${fmtUsed(ctx, a.used)}</strong> of ${fmtUsed(ctx, budget)} ${ctx.unit === 'days' ? 'days' : ''} used</span>
+                    <span class="${over ? 'text-red-600 font-medium' : 'text-gray-500'}">${over ? `${fmtUsed(ctx, -leftover)} over budget` : `${fmtUsed(ctx, leftover)} left`}</span>
+                </div>
+                <div class="h-2 rounded-full bg-gray-100 overflow-hidden"><div class="h-full rounded-full ${over ? 'bg-red-500' : 'bg-primary-500'}" style="width:${pct}%"></div></div>`;
+
+            renderInsights(ctx, a, budget);
+            renderBreaks(ctx, a);
+            renderShortValue(ctx, a);
+            renderResultsCalendar(ctx, a);
+            if (!state.msgEdited) regenerateMessage(ctx, a);
+
+            $('results').classList.remove('hidden');
+        }
+
+        function renderInsights(ctx, a, budget) {
+            const items = [];
+            const shortTaken = a.allPto.filter(d => d.isShort);
+            if (ctx.unit === 'days' && shortTaken.length) {
+                const saved = shortTaken.reduce((s, d) => s + (ctx.wd - d.hours), 0);
+                items.push({
+                    tone: 'amber',
+                    html: `<strong>${plural(shortTaken.length, 'vacation day')} go${shortTaken.length === 1 ? 'es' : ''} to short days.</strong>
+                        Your ${fmtNum(a.used)} vacation days only skip ${fmtDuration(a.hours)} of work — the same as ${fmtNum(a.hours / ctx.wd)} normal days.
+                        If you can use flex time / avspasering for the short days instead, you'd keep ${fmtDuration(saved)} more of your vacation.
+                        <button type="button" class="underline font-medium" onclick="setUnit('hours'); onSettingsChanged();">See plan counted in hours</button>`
+                });
+            }
+            if (ctx.unit === 'hours' && shortTaken.length) {
+                items.push({
+                    tone: 'green',
+                    html: `<strong>Short days are cheap in hours.</strong> ${shortTaken.length} short day${shortTaken.length === 1 ? '' : 's'} off cost${shortTaken.length === 1 ? 's' : ''} just ${fmtDuration(shortTaken.reduce((s, d) => s + d.hours, 0))} — versus ${fmtDuration(shortTaken.length * ctx.wd)} for the same number of normal days.`
+                });
+            }
+            const leftover = budget - a.used;
+            if (leftover > 1e-9 && !state.plan.edited) {
+                const unitTxt = ctx.unit === 'days' ? plural(leftover, 'day') : fmtDuration(leftover);
+                items.push({ tone: 'gray', html: `${unitTxt} left unplanned — there was no break in this timeframe worth spending ${leftover === 1 ? 'it' : 'them'} on. Click days in the calendar to place ${leftover === 1 ? 'it' : 'them'} yourself.` });
+            }
+            if (a.used > budget + 1e-9) {
+                items.push({ tone: 'red', html: 'You\'re over budget. Click vacation days in the calendar to remove some.' });
+            }
+            if (a.freeBreaks > 0) {
+                items.push({ tone: 'blue', html: `Bonus: ${a.freeBreaks} long weekend${a.freeBreaks === 1 ? '' : 's'} of 3+ days that need${a.freeBreaks === 1 ? 's' : ''} no vacation at all.` });
+            }
+            const tones = {
+                amber: 'bg-amber-50 border-amber-100 text-amber-800',
+                green: 'bg-success-50 border-success-100 text-success-700',
+                gray: 'bg-gray-50 border-gray-100 text-gray-600',
+                red: 'bg-red-50 border-red-100 text-red-700',
+                blue: 'bg-blue-50 border-blue-100 text-blue-700'
+            };
+            $('insights').innerHTML = items.map(it => `<div class="px-3 py-2.5 rounded-xl border text-xs leading-relaxed ${tones[it.tone]}">${it.html}</div>`).join('');
+        }
+
+        function renderBreaks(ctx, a) {
+            const container = $('breaksOverview');
+            if (!a.breaks.length && !a.loose.length) {
+                container.innerHTML = '<p class="text-gray-500 text-sm">No vacation planned yet. Click workdays in the calendar below to add some.</p>';
+                return;
+            }
+            let html = a.breaks.map((b, i) => {
+                const ratio = b.equiv > 0 ? b.length / b.equiv : 0;
+                const costTxt = ctx.unit === 'days'
+                    ? `${plural(b.pto.length, 'vacation day')} · ${fmtDuration(b.hours)} of work`
+                    : `${fmtDuration(b.cost)} of vacation (${fmtNum(b.equiv)} days' worth)`;
+                const notes = [];
+                if (b.before && b.before.kind === 'work' && b.before.isShort) {
+                    notes.push(`Starts early — the day before (${fmtShortDate(b.before.date)}) is a short day of ${fmtDuration(b.before.hours)}.`);
+                }
+                if (b.holidays.length) notes.push(`Includes ${[...new Set(b.holidays)].join(', ')}.`);
+                if (b.returnDay) notes.push(`Back at work ${fmtShortDate(b.returnDay.date)}${b.returnDay.isShort ? ` (short day, ${fmtDuration(b.returnDay.hours)})` : ''}.`);
+                const chips = b.pto.map(d => `<span class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full ${d.isShort ? 'bg-orange-100 text-orange-700' : 'bg-success-100 text-success-700'}" title="${d.isShort ? 'Short day' : 'Normal workday'}">${fmtShortDate(d.date)}${d.isShort ? ` · ${fmtNum(d.hours)}h` : ''}</span>`).join('');
+                return `
+                    <div class="p-3 bg-gray-50 rounded-xl">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-start gap-3 min-w-0">
+                                <span class="w-8 h-8 shrink-0 rounded-full bg-success-100 text-success-700 text-sm font-semibold flex items-center justify-center">${i + 1}</span>
+                                <div class="min-w-0">
+                                    <div class="font-medium text-gray-800 text-sm">${fmtShortDate(b.start)} – ${fmtShortDate(b.end)}</div>
+                                    <div class="text-xs text-gray-500">${costTxt}</div>
+                                </div>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <span class="inline-block px-3 py-1 bg-success-100 text-success-700 rounded-full text-sm font-semibold">${b.length} days off</span>
+                                <div class="text-[11px] text-gray-500 mt-1">${fmtNum(ratio)}× value</div>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-1 mt-2 ml-11">${chips}</div>
+                        ${notes.length ? `<p class="text-xs text-gray-500 mt-2 ml-11">${notes.join(' ')}</p>` : ''}
+                        <div class="ml-11 mt-1.5"><button type="button" onclick="removeBreak(${b.startIdx})" class="text-[11px] text-gray-400 hover:text-red-500 underline">Remove this break</button></div>
+                    </div>`;
+            }).join('');
+            if (a.loose.length) {
+                html += `<div class="p-3 bg-gray-50 rounded-xl text-sm text-gray-600">
+                    <div class="font-medium text-gray-800 text-sm mb-1">Single days off</div>
+                    <div class="flex flex-wrap gap-1">${a.loose.map(d => `<span class="text-[11px] px-2 py-0.5 rounded-full bg-success-100 text-success-700">${fmtShortDate(d.date)}${d.isShort ? ` · ${fmtNum(d.hours)}h` : ''}</span>`).join('')}</div>
+                </div>`;
+            }
             container.innerHTML = html;
         }
 
-        function changeCalendarMonth(containerId, delta) {
-            if (containerId === 'prebookedCalendar') {
-                prebookedCalendarMonth.setMonth(prebookedCalendarMonth.getMonth() + delta);
-                renderMiniCalendar('prebookedCalendar', prebookedCalendarMonth, null, prebookedDays, 'prebooked-day');
-            } else if (containerId === 'companyCalendar') {
-                companyCalendarMonth.setMonth(companyCalendarMonth.getMonth() + delta);
-                renderMiniCalendar('companyCalendar', companyCalendarMonth, null, companyDays, 'company-day');
-            }
-        }
-
-        function toggleCalendarDate(containerId, dateStr) {
-            if (containerId === 'prebookedCalendar') {
-                if (prebookedDays.has(dateStr)) {
-                    prebookedDays.delete(dateStr);
-                } else {
-                    prebookedDays.add(dateStr);
-                }
-                renderMiniCalendar('prebookedCalendar', prebookedCalendarMonth, null, prebookedDays, 'prebooked-day');
-                updatePrebookedList();
-            } else if (containerId === 'companyCalendar') {
-                if (companyDays.has(dateStr)) {
-                    companyDays.delete(dateStr);
-                } else {
-                    companyDays.add(dateStr);
-                }
-                renderMiniCalendar('companyCalendar', companyCalendarMonth, null, companyDays, 'company-day');
-                updateCompanyList();
-            }
-        }
-
-        function updatePrebookedList() {
-            const list = document.getElementById('prebookedDaysList');
-            if (prebookedDays.size === 0) {
-                list.innerHTML = '<span class="text-gray-400 text-xs">No pre-booked days selected</span>';
-            } else {
-                const dates = Array.from(prebookedDays).sort().map(d => {
-                    const date = parseDate(d);
-                    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-                });
-                list.innerHTML = `<span class="text-primary-600 text-xs font-medium">${dates.length} days: ${dates.join(', ')}</span>`;
-            }
-        }
-
-        function updateCompanyList() {
-            const list = document.getElementById('companyDaysList');
-            if (companyDays.size === 0) {
-                list.innerHTML = '<span class="text-gray-400 text-xs">No company days selected</span>';
-            } else {
-                const dates = Array.from(companyDays).sort().map(d => {
-                    const date = parseDate(d);
-                    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-                });
-                list.innerHTML = `<span class="text-amber-600 text-xs font-medium">${dates.length} days: ${dates.join(', ')}</span>`;
-            }
-        }
-
-        // Optimization algorithm
-        function generatePlan() {
-            const ptoDays = parseInt(document.getElementById('ptoDays').value) || 0;
-            const country = document.getElementById('country').value;
-
-            if (ptoDays < 1) {
-                alert('Please enter the number of PTO days available.');
-                return;
-            }
-
-            if (!country) {
-                alert('Please select your country to load public holidays.');
-                return;
-            }
-
-            const timeframe = getTimeframe();
-            const holidays = getHolidaysInRange(country, timeframe.start, timeframe.end);
-            const holidayDates = new Set(holidays.map(h => formatDate(h.date)));
-
-            // Get all work days in the timeframe
-            const workDays = [];
-            const allDays = [];
-            const current = new Date(timeframe.start);
-
-            while (current <= timeframe.end) {
-                const dateStr = formatDate(current);
-                allDays.push(dateStr);
-
-                if (!isWeekend(current) && !holidayDates.has(dateStr) && !companyDays.has(dateStr)) {
-                    workDays.push(dateStr);
-                }
-
-                current.setDate(current.getDate() + 1);
-            }
-
-            // Score each potential PTO day based on bridge potential
-            const dayScores = workDays.map(dateStr => {
-                const date = parseDate(dateStr);
-                let score = 0;
-
-                // Check surrounding days for holidays/weekends
-                for (let offset = -3; offset <= 3; offset++) {
-                    if (offset === 0) continue;
-                    const checkDate = new Date(date);
-                    checkDate.setDate(checkDate.getDate() + offset);
-                    const checkStr = formatDate(checkDate);
-
-                    if (isWeekend(checkDate) || holidayDates.has(checkStr) || companyDays.has(checkStr)) {
-                        score += Math.max(0, 4 - Math.abs(offset));
-                    }
-                }
-
-                return { date: dateStr, score };
-            });
-
-            // Sort by score descending
-            dayScores.sort((a, b) => b.score - a.score);
-
-            // Adjust selection based on style
-            let selectedPTO = new Set(prebookedDays);
-            let remainingDays = ptoDays - prebookedDays.size;
-
-            if (remainingDays > 0) {
-                // Style-based selection
-                if (selectedStyle === 'balanced' || selectedStyle === 'longWeekends') {
-                    // Prefer high-scoring individual days
-                    for (const day of dayScores) {
-                        if (remainingDays <= 0) break;
-                        if (!selectedPTO.has(day.date)) {
-                            selectedPTO.add(day.date);
-                            remainingDays--;
-                        }
-                    }
-                } else if (selectedStyle === 'miniBreaks' || selectedStyle === 'weekLong' || selectedStyle === 'extended') {
-                    // Prefer consecutive days
-                    const targetLength = selectedStyle === 'miniBreaks' ? 3 :
-                                        selectedStyle === 'weekLong' ? 5 : 7;
-
-                    // Find clusters around holidays
-                    const clusterStarts = [];
-                    for (const holiday of holidays) {
-                        const holidayDate = holiday.date;
-                        // Look for work days before and after
-                        for (let offset = -targetLength; offset <= targetLength; offset++) {
-                            const startDate = new Date(holidayDate);
-                            startDate.setDate(startDate.getDate() + offset);
-                            const startStr = formatDate(startDate);
-                            if (workDays.includes(startStr) && !selectedPTO.has(startStr)) {
-                                const cluster = { start: startStr, days: [], score: 0 };
-                                let current = new Date(startDate);
-                                for (let i = 0; i < targetLength && remainingDays > cluster.days.length; i++) {
-                                    const currentStr = formatDate(current);
-                                    if (workDays.includes(currentStr) && !selectedPTO.has(currentStr)) {
-                                        cluster.days.push(currentStr);
-                                        cluster.score += dayScores.find(d => d.date === currentStr)?.score || 0;
-                                    }
-                                    current.setDate(current.getDate() + 1);
-                                }
-                                if (cluster.days.length > 0) {
-                                    clusterStarts.push(cluster);
-                                }
-                            }
-                        }
-                    }
-
-                    // Sort clusters by score and add
-                    clusterStarts.sort((a, b) => b.score - a.score);
-                    for (const cluster of clusterStarts) {
-                        if (remainingDays <= 0) break;
-                        for (const day of cluster.days) {
-                            if (remainingDays <= 0) break;
-                            if (!selectedPTO.has(day)) {
-                                selectedPTO.add(day);
-                                remainingDays--;
-                            }
-                        }
-                    }
-
-                    // Fill remaining with high-scoring days
-                    for (const day of dayScores) {
-                        if (remainingDays <= 0) break;
-                        if (!selectedPTO.has(day.date)) {
-                            selectedPTO.add(day.date);
-                            remainingDays--;
-                        }
-                    }
-                }
-            }
-
-            // Calculate breaks (consecutive days off)
-            const breaks = calculateBreaks(timeframe, selectedPTO, holidayDates);
-
-            // Calculate stats
-            let weekendCount = 0;
-            const current2 = new Date(timeframe.start);
-            while (current2 <= timeframe.end) {
-                if (isWeekend(current2)) weekendCount++;
-                current2.setDate(current2.getDate() + 1);
-            }
-
-            const totalOff = selectedPTO.size + holidays.length + weekendCount + companyDays.size;
-
-            // Update stats
-            document.getElementById('statPtoDays').textContent = selectedPTO.size;
-            document.getElementById('statHolidays').textContent = holidays.length;
-            document.getElementById('statWeekends').textContent = weekendCount;
-            document.getElementById('statTotalOff').textContent = totalOff;
-
-            // Render breaks overview
-            renderBreaksOverview(breaks);
-
-            // Render calendar
-            renderResultsCalendar(timeframe, selectedPTO, holidayDates, companyDays);
-
-            // Show results
-            document.getElementById('results').classList.remove('hidden');
-            document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-
-        function calculateBreaks(timeframe, ptoDays, holidayDates) {
-            const breaks = [];
-            let currentBreak = null;
-
-            const current = new Date(timeframe.start);
-            while (current <= timeframe.end) {
-                const dateStr = formatDate(current);
-                const isOff = isWeekend(current) || ptoDays.has(dateStr) || holidayDates.has(dateStr) || companyDays.has(dateStr);
-
-                if (isOff) {
-                    if (!currentBreak) {
-                        currentBreak = { start: new Date(current), end: new Date(current), days: 1 };
-                    } else {
-                        currentBreak.end = new Date(current);
-                        currentBreak.days++;
-                    }
-                } else {
-                    if (currentBreak && currentBreak.days >= 3) {
-                        breaks.push(currentBreak);
-                    }
-                    currentBreak = null;
-                }
-
-                current.setDate(current.getDate() + 1);
-            }
-
-            // Don't forget the last break
-            if (currentBreak && currentBreak.days >= 3) {
-                breaks.push(currentBreak);
-            }
-
-            return breaks;
-        }
-
-        function renderBreaksOverview(breaks) {
-            const container = document.getElementById('breaksOverview');
-
-            if (breaks.length === 0) {
-                container.innerHTML = '<p class="text-gray-500 text-sm">No significant breaks (3+ days) found.</p>';
-                return;
-            }
-
-            container.innerHTML = breaks.map((b, i) => {
-                const startStr = b.start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-                const endStr = b.end.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        function renderShortValue(ctx, a) {
+            const shortDays = ctx.days.filter(d => d.inRange && d.isShort);
+            $('shortValueSection').classList.toggle('hidden', !shortDays.length);
+            if (!shortDays.length) return;
+            $('shortValueWorkday').textContent = fmtDuration(ctx.wd);
+            $('shortValueList').innerHTML = shortDays.map(d => {
+                const pct = Math.round(d.hours / ctx.wd * 100);
+                const taken = state.plan.pto.has(d.ds);
+                const verdict = ctx.unit === 'days'
+                    ? (pct < 100 ? `Costs a whole vacation day to skip ${fmtDuration(d.hours)}` : 'Full value')
+                    : `Costs only ${fmtDuration(d.hours)} (${fmtNum(d.hours / ctx.wd, 2)} days)`;
+                const barColor = ctx.unit === 'days' ? (pct < 60 ? 'bg-orange-400' : 'bg-amber-400') : 'bg-success-500';
                 return `
-                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
-                        <div class="flex items-center gap-3">
-                            <span class="w-8 h-8 rounded-full bg-success-100 text-success-700 text-sm font-semibold flex items-center justify-center">${i + 1}</span>
-                            <div>
-                                <div class="font-medium text-gray-800 text-sm">${startStr} - ${endStr}</div>
+                    <div class="flex items-center gap-3 text-sm">
+                        <span class="w-28 shrink-0 text-gray-700">${fmtShortDate(d.date)}</span>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex justify-between text-xs mb-0.5">
+                                <span class="font-medium text-gray-700">${fmtDuration(d.hours)} of work</span>
+                                <span class="text-gray-500 shrink-0 ml-2">${pct}% of a normal day</span>
                             </div>
+                            <div class="h-1.5 rounded-full bg-gray-100 overflow-hidden"><div class="h-full ${barColor}" style="width:${Math.min(100, pct)}%"></div></div>
+                            <div class="text-[11px] text-gray-500 mt-0.5">${verdict}</div>
                         </div>
-                        <span class="px-3 py-1 bg-success-100 text-success-700 rounded-full text-sm font-semibold">${b.days} days</span>
-                    </div>
-                `;
+                        <button type="button" onclick="toggleResultDay('${d.ds}')" class="shrink-0 text-[11px] px-2 py-1 rounded-md border ${taken ? 'bg-success-50 border-success-200 text-success-700' : 'bg-white border-gray-200 text-gray-500'}">${taken ? '✓ Off' : 'Working'}</button>
+                    </div>`;
             }).join('');
         }
 
-        function renderResultsCalendar(timeframe, ptoDays, holidayDates, companyDaysSet) {
-            const container = document.getElementById('resultsCalendar');
-            const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        function renderResultsCalendar(ctx, a) {
+            const container = $('resultsCalendar');
+            const inBreak = new Set();
+            a.breaks.forEach(b => { for (let k = b.startIdx; k <= b.endIdx; k++) inBreak.add(ctx.days[k].ds); });
 
             let html = '';
-            const current = new Date(timeframe.start.getFullYear(), timeframe.start.getMonth(), 1);
-            const endMonth = new Date(timeframe.end.getFullYear(), timeframe.end.getMonth(), 1);
-
-            while (current <= endMonth) {
-                const year = current.getFullYear();
-                const month = current.getMonth();
-                const firstDay = new Date(year, month, 1);
-                const lastDay = new Date(year, month + 1, 0);
-                const startDay = firstDay.getDay();
-
-                html += `
-                    <div class="bg-gray-50 rounded-xl p-3">
-                        <div class="text-sm font-semibold text-gray-700 mb-2 text-center">${monthNames[month]} ${year}</div>
-                        <div class="grid grid-cols-7 gap-0.5 text-center mb-1">
-                            <div class="text-xs font-medium text-gray-400">S</div>
-                            <div class="text-xs font-medium text-gray-400">M</div>
-                            <div class="text-xs font-medium text-gray-400">T</div>
-                            <div class="text-xs font-medium text-gray-400">W</div>
-                            <div class="text-xs font-medium text-gray-400">T</div>
-                            <div class="text-xs font-medium text-gray-400">F</div>
-                            <div class="text-xs font-medium text-gray-400">S</div>
-                        </div>
-                        <div class="grid grid-cols-7 gap-0.5">
-                `;
-
-                // Empty cells
-                for (let i = 0; i < startDay; i++) {
-                    html += '<div class="calendar-day outside"></div>';
-                }
-
-                // Days
-                for (let day = 1; day <= lastDay.getDate(); day++) {
-                    const date = new Date(year, month, day);
-                    const dateStr = formatDate(date);
-
-                    let classes = 'calendar-day';
-                    if (ptoDays.has(dateStr)) {
-                        classes += ' pto-day';
-                    } else if (holidayDates.has(dateStr)) {
-                        classes += ' holiday-day';
-                    } else if (companyDaysSet.has(dateStr)) {
-                        classes += ' company-day';
-                    } else if (isWeekend(date)) {
-                        classes += ' weekend-day';
+            const cur = new Date(ctx.tf.start.getFullYear(), ctx.tf.start.getMonth(), 1);
+            const endMonth = new Date(ctx.tf.end.getFullYear(), ctx.tf.end.getMonth(), 1);
+            while (cur <= endMonth) {
+                const year = cur.getFullYear(), month = cur.getMonth();
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+                html += `<div class="bg-gray-50 rounded-xl p-3">
+                    <div class="text-sm font-semibold text-gray-700 mb-2 text-center">${MONTH_NAMES[month]} ${year}</div>
+                    ${calendarHeader()}
+                    <div class="grid grid-cols-7 gap-0.5">`;
+                for (let i = 0; i < leadingBlanks(new Date(year, month, 1)); i++) html += '<div class="calendar-day outside"></div>';
+                for (let day = 1; day <= daysInMonth; day++) {
+                    const ds = formatDate(new Date(year, month, day));
+                    const d = ctx.days[ctx.index.get(ds)];
+                    let cls = 'calendar-day';
+                    let title = fmtShortDate(d.date);
+                    let badge = '';
+                    const isPto = d.kind === 'work' && state.plan.pto.has(ds);
+                    if (d.date.getTime() === TODAY.getTime()) cls += ' today';
+                    if (isPto) {
+                        cls += state.prebooked.has(ds) ? ' prebooked-day' : ' pto-day';
+                        title += state.prebooked.has(ds) ? ' · pre-booked vacation' : ' · vacation';
+                    } else if (d.kind === 'holiday') { cls += ' holiday-day'; title += ` · ${d.holidayName}`; }
+                    else if (d.kind === 'company') { cls += ' company-day'; title += ' · company day off'; }
+                    else if (d.kind === 'weekend') { cls += ' weekend-day'; }
+                    if (inBreak.has(ds)) cls += ' in-break';
+                    if (d.isShort) {
+                        cls += ' short-day';
+                        title += ` · short day (${fmtDuration(d.hours)})`;
+                        badge = `<span class="short-badge">${fmtNum(d.hours)}h</span>`;
                     }
-
-                    html += `<div class="${classes}">${day}</div>`;
+                    if (!d.inRange) { cls += ' opacity-40'; }
+                    const clickable = d.kind === 'work';
+                    if (clickable) title += isPto ? ' — click to remove' : ' — click to take off';
+                    html += `<button type="button" class="${cls}" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}" ${clickable ? '' : 'disabled'} onclick="toggleResultDay('${ds}')">${day}${badge}</button>`;
                 }
-
                 html += '</div></div>';
-                current.setMonth(current.getMonth() + 1);
+                cur.setMonth(cur.getMonth() + 1);
             }
-
             container.innerHTML = html;
         }
 
-        // Initialize
-        document.addEventListener('DOMContentLoaded', function() {
-            initWeekendButtons();
-            updateWeekendSummary();
+        // ------------------------------------------------------------------
+        // Norwegian message
+        // ------------------------------------------------------------------
+        function nbDate(date, { weekday = true } = {}) {
+            const opts = { day: 'numeric', month: 'long' };
+            if (weekday) opts.weekday = 'long';
+            if (date.getFullYear() !== TODAY.getFullYear()) opts.year = 'numeric';
+            return date.toLocaleDateString('nb-NO', opts);
+        }
 
-            // Set "From Today" label
-            const today = new Date();
-            document.getElementById('fromTodayLabel').textContent = `${today.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} through end of year`;
+        function nbJoin(items) {
+            if (items.length <= 1) return items.join('');
+            return items.slice(0, -1).join(', ') + ' og ' + items[items.length - 1];
+        }
 
-            // Initialize calendars
-            renderMiniCalendar('prebookedCalendar', prebookedCalendarMonth, null, prebookedDays, 'prebooked-day');
-            renderMiniCalendar('companyCalendar', companyCalendarMonth, null, companyDays, 'company-day');
-            updatePrebookedList();
-            updateCompanyList();
+        // [24.12, 28.12, 2.1] -> "24., 28. desember og 2. januar"
+        function nbDateList(dates) {
+            const groups = [];
+            dates.forEach(d => {
+                const key = `${d.getFullYear()}-${d.getMonth()}`;
+                let g = groups[groups.length - 1];
+                if (!g || g.key !== key) { g = { key, days: [], date: d }; groups.push(g); }
+                g.days.push(`${d.getDate()}.`);
+            });
+            return nbJoin(groups.map(g => {
+                const month = g.date.toLocaleDateString('nb-NO', { month: 'long' });
+                const year = g.date.getFullYear() !== TODAY.getFullYear() ? ` ${g.date.getFullYear()}` : '';
+                return `${nbJoin(g.days)} ${month}${year}`;
+            }));
+        }
 
-            // Custom timeframe listeners
-            document.getElementById('customMonth').addEventListener('change', updateTimeframeSummary);
-            document.getElementById('customYear').addEventListener('change', updateTimeframeSummary);
+        function nbDayCount(ctx, list) {
+            if (ctx.unit === 'hours') return fmtDuration(list.reduce((s, d) => s + d.hours, 0)).replace('m', ' min').replace('h', ' t');
+            return `${list.length} ${list.length === 1 ? 'feriedag' : 'feriedager'}`;
+        }
+
+        function buildMessage(ctx, a) {
+            const apply = state.msgType === 'apply';
+            const name = $('msgName').value.trim();
+            const lines = [];
+            const periods = a.breaks.map(b => ({
+                from: b.start, to: b.end, back: b.returnDay ? b.returnDay.date : null, pto: b.pto
+            }));
+            a.loose.forEach(d => periods.push({ from: d.date, to: d.date, back: null, pto: [d], single: true }));
+            periods.sort((x, y) => x.from - y.from);
+
+            lines.push(apply ? 'Hei!' : 'Hei!');
+            lines.push('');
+            if (!periods.length) {
+                lines.push('Jeg har ikke planlagt noe ferie i denne perioden ennå.');
+            } else if (periods.length === 1 && !periods[0].single) {
+                const p = periods[0];
+                lines.push(apply
+                    ? `Jeg ønsker å søke om ferie fra og med ${nbDate(p.from)} til og med ${nbDate(p.to)}.`
+                    : `Jeg har ferie fra og med ${nbDate(p.from)} til og med ${nbDate(p.to)}.`);
+                if (p.back) lines.push(`Jeg er tilbake på jobb ${nbDate(p.back)}.`);
+                lines.push('');
+                lines.push(`${apply ? 'Det gjelder' : 'Feriedagene jeg tar ut er'} ${nbDateList(p.pto.map(d => d.date))} (${nbDayCount(ctx, p.pto)}).`);
+            } else {
+                lines.push(apply ? 'Jeg ønsker å søke om ferie i disse periodene:' : 'Her er ferieplanen min:');
+                lines.push('');
+                periods.forEach(p => {
+                    if (p.single) {
+                        lines.push(`• ${nbDate(p.from)} (${nbDayCount(ctx, p.pto)})`);
+                    } else {
+                        lines.push(`• ${nbDate(p.from)} – ${nbDate(p.to)}${p.back ? `, tilbake ${nbDate(p.back)}` : ''}`);
+                        lines.push(`  Feriedager: ${nbDateList(p.pto.map(d => d.date))} (${nbDayCount(ctx, p.pto)})`);
+                    }
+                });
+                lines.push('');
+                lines.push(`Totalt ${nbDayCount(ctx, a.allPto)}.`);
+            }
+            lines.push('');
+            lines.push(apply ? 'Gi gjerne beskjed om det passer.' : 'Si fra hvis det er noe dere trenger fra meg før jeg går.');
+            lines.push('');
+            lines.push(name ? `Hilsen ${name}` : 'Hilsen');
+            return lines.join('\n');
+        }
+
+        function regenerateMessage(ctx, a) {
+            if (!state.plan) return;
+            ctx = ctx || buildContext();
+            a = a || analyze(ctx, state.plan.pto);
+            $('messageText').value = buildMessage(ctx, a);
+            state.msgEdited = false;
+            $('messageEditedNote').classList.add('hidden');
+        }
+
+        async function copyText(text) {
+            try {
+                await navigator.clipboard.writeText(text);
+                return true;
+            } catch (e) {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                let ok = false;
+                try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+                ta.remove();
+                return ok;
+            }
+        }
+
+        async function copyMessage() {
+            const ok = await copyText($('messageText').value);
+            const btn = $('copyMessageBtn');
+            btn.textContent = ok ? '✓ Copied' : 'Copy failed — select the text manually';
+            setTimeout(() => { btn.textContent = '📋 Copy message'; }, 1800);
+        }
+
+        // ------------------------------------------------------------------
+        // Save / load / share
+        // ------------------------------------------------------------------
+        function loadSavedPlans() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                const arr = raw ? JSON.parse(raw) : [];
+                return Array.isArray(arr) ? arr : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function storeSavedPlans(plans) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(plans));
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function currentSnapshot(name) {
+            return {
+                name,
+                savedAt: new Date().toISOString(),
+                settings: getSettings(),
+                pto: state.plan ? [...state.plan.pto].sort() : [],
+                edited: state.plan ? state.plan.edited : false,
+                msgName: $('msgName').value.trim()
+            };
+        }
+
+        function openSaveDialog() {
+            const tf = getTimeframe();
+            const def = state.planName || (tf ? `Plan ${tf.start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${tf.end.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}` : 'My plan');
+            $('savePlanName').value = def;
+            $('saveDialog').classList.remove('hidden');
+            $('savePlanName').focus();
+            $('savePlanName').select();
+        }
+
+        function closeSaveDialog() {
+            $('saveDialog').classList.add('hidden');
+        }
+
+        function savePlan() {
+            const name = $('savePlanName').value.trim() || 'My plan';
+            const plans = loadSavedPlans();
+            const existing = plans.findIndex(p => p.name === name);
+            const snap = currentSnapshot(name);
+            snap.id = existing >= 0 ? plans[existing].id : String(Date.now());
+            if (existing >= 0) plans[existing] = snap; else plans.unshift(snap);
+            if (!storeSavedPlans(plans)) {
+                toast('Could not save — browser storage is unavailable. Use “Copy link” instead.');
+                return;
+            }
+            state.planName = name;
+            closeSaveDialog();
+            renderSavedPlans();
+            renderPlan(buildContext());
+            toast(existing >= 0 ? `Updated “${name}”` : `Saved “${name}”`);
+        }
+
+        function restoreSnapshot(snap) {
+            applySettings(snap.settings);
+            state.planName = snap.name || null;
+            if (snap.msgName != null) $('msgName').value = snap.msgName;
+            const err = validate();
+            showError(err);
+            if (err) return;
+            const ctx = buildContext();
+            state.plan = { pto: new Set(snap.pto || []), edited: !!snap.edited };
+            if (!snap.pto) state.plan = { pto: optimize(ctx), edited: false };
+            state.msgEdited = false;
+            renderPlan(ctx);
+            $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function loadPlan(id) {
+            const snap = loadSavedPlans().find(p => p.id === id);
+            if (!snap) return;
+            restoreSnapshot(snap);
+            toast(`Loaded “${snap.name}”`);
+        }
+
+        function deletePlan(id) {
+            const plans = loadSavedPlans();
+            const snap = plans.find(p => p.id === id);
+            if (!snap || !confirm(`Delete “${snap.name}”?`)) return;
+            storeSavedPlans(plans.filter(p => p.id !== id));
+            renderSavedPlans();
+        }
+
+        function renderSavedPlans() {
+            const plans = loadSavedPlans();
+            $('savedPlansSection').classList.toggle('hidden', !plans.length);
+            $('savedPlansList').innerHTML = plans.map(p => {
+                const when = new Date(p.savedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                const n = (p.pto || []).length;
+                return `<li class="px-5 py-3 flex items-center gap-3">
+                    <div class="flex-1 min-w-0">
+                        <div class="text-sm font-medium text-gray-800 truncate">${escapeHtml(p.name)}</div>
+                        <div class="text-xs text-gray-400">${n} vacation day${n === 1 ? '' : 's'} · saved ${when}</div>
+                    </div>
+                    <button type="button" onclick="loadPlan('${escapeHtml(p.id)}')" class="h-8 px-3 text-xs rounded-lg bg-primary-50 text-primary-700 hover:bg-primary-100 font-medium">Open</button>
+                    <button type="button" onclick="deletePlan('${escapeHtml(p.id)}')" class="h-8 px-2 text-xs rounded-lg text-gray-400 hover:text-red-500" aria-label="Delete ${escapeHtml(p.name)}">Delete</button>
+                </li>`;
+            }).join('');
+        }
+
+        function encodeShare(obj) {
+            const json = JSON.stringify(obj);
+            return btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
+        function decodeShare(str) {
+            const b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+            return JSON.parse(decodeURIComponent(escape(atob(b64))));
+        }
+
+        async function copyShareLink() {
+            const snap = currentSnapshot(state.planName || 'Shared plan');
+            delete snap.savedAt;
+            const url = `${location.origin}${location.pathname}#plan=${encodeShare(snap)}`;
+            const ok = await copyText(url);
+            toast(ok ? 'Link copied — anyone with it can open this plan' : 'Could not copy the link');
+        }
+
+        // ------------------------------------------------------------------
+        // Presets
+        // ------------------------------------------------------------------
+        function applyPreset(key) {
+            const p = PRESETS[key];
+            if (!p) return;
+            applySettings(p);
+            state.planName = p.name;
+            document.querySelectorAll('.preset-card').forEach(el => {
+                const on = el.id === `preset-${key}`;
+                el.classList.toggle('border-primary-500', on);
+                el.classList.toggle('bg-primary-50/40', on);
+                el.classList.toggle('border-gray-200', !on);
+            });
+            toggleSection('special', true);
+            generatePlan({ scroll: true });
+            toast(`${p.name} loaded — tweak anything and the plan updates`);
+        }
+
+        // ------------------------------------------------------------------
+        // Misc UI
+        // ------------------------------------------------------------------
+        let toastTimer = null;
+        function toast(msg) {
+            const el = $('toast');
+            el.textContent = msg;
+            el.classList.remove('opacity-0', 'translate-y-2');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('opacity-0', 'translate-y-2'), 2600);
+        }
+
+        function updateAllSummaries() {
+            updateBudgetHints();
+            updateTimeframeSummary();
+            updateHolidays();
+            renderWeekendButtons();
+        }
+
+        function guessCountry() {
+            const langs = navigator.languages || [navigator.language || ''];
+            const map = { nb: 'NO', nn: 'NO', no: 'NO', sv: 'SE', da: 'DK', fi: 'FI', de: 'DE', fr: 'FR', es: 'ES', it: 'IT', nl: 'NL' };
+            for (const l of langs) {
+                const [lang, region] = l.toLowerCase().split('-');
+                if (map[lang]) return map[lang];
+                if (lang === 'en' && region) {
+                    const r = { us: 'US', gb: 'UK', ca: 'CA', au: 'AU' }[region];
+                    if (r) return r;
+                }
+            }
+            return '';
+        }
+
+        // ------------------------------------------------------------------
+        // Init
+        // ------------------------------------------------------------------
+        document.addEventListener('DOMContentLoaded', function () {
+            $('fromTodayLabel').textContent = `${TODAY.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} through end of year`;
+
+            // Budget
+            document.querySelectorAll('.unit-btn').forEach(b => b.addEventListener('click', () => { setUnit(b.dataset.unit); onSettingsChanged(); }));
+            $('ptoBudget').addEventListener('input', onSettingsChanged);
+            $('workdayLength').addEventListener('input', onSettingsChanged);
+
+            // Timeframe
+            document.querySelectorAll('input[name="timeframe"]').forEach(r => r.addEventListener('change', () => {
+                syncTimeframeOptions();
+                const tf = getTimeframe();
+                if (tf) state.calMonth = new Date(tf.start.getFullYear(), tf.start.getMonth(), 1);
+                onSettingsChanged();
+            }));
+            ['customMonth', 'customYear', 'rangeStart', 'rangeEnd'].forEach(id => $(id).addEventListener('change', onSettingsChanged));
+
+            // Style
+            document.querySelectorAll('.style-option').forEach(el => el.addEventListener('click', () => onSettingsChanged()));
+
+            // Country
+            $('country').addEventListener('change', onSettingsChanged);
+
+            // Special days
+            document.querySelectorAll('.paint-btn').forEach(b => b.addEventListener('click', () => setPaintMode(b.dataset.paint)));
+            setPaintMode('short');
+
+            // Weekends
+            document.querySelectorAll('.weekend-btn').forEach(btn => btn.addEventListener('click', () => {
+                const day = parseInt(btn.dataset.day);
+                state.weekendDays = state.weekendDays.includes(day) ? state.weekendDays.filter(d => d !== day) : [...state.weekendDays, day];
+                onSettingsChanged();
+            }));
+
+            // Message
+            document.querySelectorAll('.msg-btn').forEach(b => b.addEventListener('click', () => {
+                state.msgType = b.dataset.msg;
+                document.querySelectorAll('.msg-btn').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+                regenerateMessage();
+            }));
+            $('msgName').addEventListener('input', () => { if (!state.msgEdited) regenerateMessage(); });
+            $('messageText').addEventListener('input', () => {
+                state.msgEdited = true;
+                $('messageEditedNote').classList.remove('hidden');
+            });
+            $('savePlanName').addEventListener('keydown', e => {
+                if (e.key === 'Enter') savePlan();
+                if (e.key === 'Escape') closeSaveDialog();
+            });
+
+            $('country').value = guessCountry();
+            setUnit('days', { convert: false });
+            updateAllSummaries();
+            renderSpecialDays();
+            renderSavedPlans();
+
+            // Deep links: #preset=christmas2026 or #plan=<encoded>
+            const hash = new URLSearchParams(location.hash.slice(1));
+            if (hash.get('preset') && PRESETS[hash.get('preset')]) {
+                applyPreset(hash.get('preset'));
+            } else if (hash.get('plan')) {
+                try {
+                    restoreSnapshot(decodeShare(hash.get('plan')));
+                    toast('Opened shared plan');
+                } catch (e) {
+                    showError('The shared link could not be read.');
+                }
+            }
         });
     </script>
 </body>
