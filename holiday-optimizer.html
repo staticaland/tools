@@ -87,6 +87,8 @@
         .calendar-day.weekend-day { background-color: #f3f4f6; color: #9ca3af; }
         .calendar-day.holiday-day { background-color: #dbeafe; color: #1d4ed8; }
         .calendar-day.pto-day { background-color: #10b981; color: #fff; font-weight: 600; }
+        .calendar-day.flex-day { background-color: #0d9488; color: #fff; font-weight: 600; }
+        .calendar-day.flex-day .short-badge { color: #ccfbf1; }
         .calendar-day.company-day { background-color: #fef3c7; color: #b45309; }
         .calendar-day.prebooked-day { background-color: #c7d2fe; color: #3730a3; font-weight: 600; }
         .calendar-day.in-break:not(.pto-day):not(.prebooked-day) { background-color: #d1fae5; color: #047857; }
@@ -134,7 +136,7 @@
                         <span class="font-semibold text-gray-900">Christmas 2026</span>
                         <span class="text-xs px-2 py-0.5 bg-red-50 text-red-600 rounded-full font-medium">Preset</span>
                     </span>
-                    <span class="block text-gray-500 text-xs mt-0.5">Norway · Dec 1 – Jan 10 · 7h 35m workdays · short days on Dec 24 (4h), Dec 28–30 (6h) and Dec 31 (4h) · 5 vacation days</span>
+                    <span class="block text-gray-500 text-xs mt-0.5">Norway · Dec 1 – Jan 10 · 7h 35m workdays · short days on Dec 24 (4h), Dec 28–30 (6h) and Dec 31 (4h) · 5 vacation days + 16h flex</span>
                 </span>
                 <svg class="w-5 h-5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
             </button>
@@ -162,13 +164,22 @@
             <div class="p-5 space-y-5">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label for="ptoBudget" class="block text-gray-600 text-xs font-medium uppercase tracking-wide mb-1.5">Vacation available</label>
+                        <label for="ptoBudget" class="block text-gray-600 text-xs font-medium uppercase tracking-wide mb-1.5">Vacation days <span class="normal-case font-normal text-gray-400">(ferie)</span></label>
                         <div class="flex items-center gap-2">
-                            <input type="number" id="ptoBudget" min="0" max="500" step="1" value="25"
+                            <input type="number" id="ptoBudget" min="0" max="60" step="1" value="25"
                                 class="w-24 h-11 px-3 text-center text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-primary-400 transition-colors font-semibold">
                             <span id="budgetUnitLabel" class="text-sm text-gray-600">days</span>
                         </div>
                         <p id="budgetHint" class="text-xs text-gray-400 mt-1.5"></p>
+                    </div>
+                    <div>
+                        <label for="flexHours" class="block text-gray-600 text-xs font-medium uppercase tracking-wide mb-1.5">Flex time <span class="normal-case font-normal text-gray-400">(fleksitid / avspasering)</span></label>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="flexHours" value="0" inputmode="decimal" placeholder="0"
+                                class="w-24 h-11 px-3 text-center text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-primary-400 transition-colors font-semibold">
+                            <span class="text-sm text-gray-600">hours</span>
+                        </div>
+                        <p id="flexHint" class="text-xs text-gray-400 mt-1.5"></p>
                     </div>
                     <div>
                         <label for="workdayLength" class="block text-gray-600 text-xs font-medium uppercase tracking-wide mb-1.5">Normal workday</label>
@@ -180,14 +191,7 @@
                         <p id="workdayHint" class="text-xs text-gray-400 mt-1.5">Write 7:35 or 7.58</p>
                     </div>
                 </div>
-                <div>
-                    <div class="text-gray-600 text-xs font-medium uppercase tracking-wide mb-1.5">Time off is counted in</div>
-                    <div class="inline-flex rounded-lg bg-gray-100 p-1" role="group" aria-label="Time off unit">
-                        <button type="button" class="seg-btn unit-btn px-4 py-1.5 text-sm rounded-md text-gray-600 font-medium" data-unit="days" aria-pressed="true">Whole days</button>
-                        <button type="button" class="seg-btn unit-btn px-4 py-1.5 text-sm rounded-md text-gray-600 font-medium" data-unit="hours" aria-pressed="false">Hours</button>
-                    </div>
-                    <p id="unitHelp" class="text-xs text-gray-500 mt-2"></p>
-                </div>
+                <p class="text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2">💡 The optimizer decides what to pay each day with. Flex time is best spent on <strong class="font-medium text-gray-700">short days</strong> (step 5) — a 4-hour Christmas Eve costs 4 hours of flex, but a whole vacation day.</p>
             </div>
         </section>
 
@@ -503,11 +507,11 @@
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         <div class="bg-primary-50 rounded-xl p-3 text-center">
                             <div class="text-2xl font-bold text-primary-700" id="statUsed">0</div>
-                            <div class="text-xs text-primary-600" id="statUsedLabel">Vacation days used</div>
+                            <div class="text-xs text-primary-600">Vacation days used</div>
                         </div>
-                        <div class="bg-amber-50 rounded-xl p-3 text-center">
-                            <div class="text-2xl font-bold text-amber-700" id="statHours">0</div>
-                            <div class="text-xs text-amber-600">Work hours skipped</div>
+                        <div class="bg-teal-50 rounded-xl p-3 text-center">
+                            <div class="text-2xl font-bold text-teal-700" id="statFlex">0</div>
+                            <div class="text-xs text-teal-600">Flex time used</div>
                         </div>
                         <div class="bg-success-50 rounded-xl p-3 text-center">
                             <div class="text-2xl font-bold text-success-700" id="statDaysOff">0</div>
@@ -539,13 +543,14 @@
                 <div class="p-5 border-b border-gray-100">
                     <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
                         <h3 class="font-semibold text-gray-800">Calendar</h3>
-                        <p class="text-xs text-gray-500">✏️ Click a workday to add or remove vacation</p>
+                        <p id="calendarHint" class="text-xs text-gray-500">✏️ Click a workday to add or remove vacation</p>
                     </div>
                     <div id="resultsCalendar" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
 
                     <!-- Legend -->
                     <div class="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs">
                         <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-[#10b981]"></span><span class="text-gray-600">Vacation</span></div>
+                        <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-[#0d9488]"></span><span class="text-gray-600">Flex time</span></div>
                         <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-[#c7d2fe]"></span><span class="text-gray-600">Pre-booked</span></div>
                         <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-[#d1fae5]"></span><span class="text-gray-600">Free day in a break</span></div>
                         <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-[#dbeafe]"></span><span class="text-gray-600">Public holiday</span></div>
@@ -597,14 +602,13 @@
 
         const state = {
             style: 'balanced',
-            unit: 'days',              // 'days' | 'hours'
             weekendDays: [0, 6],
             prebooked: new Set(),
             company: new Set(),
             shortDays: new Map(),      // dateStr -> hours worked that day
             paintMode: 'short',
             calMonth: new Date(TODAY.getFullYear(), TODAY.getMonth(), 1),
-            plan: null,                // { pto: Set<dateStr>, edited: bool }
+            plan: null,                // { pto: Map<dateStr, 'vac'|'flex'>, edited: bool }
             planName: null,            // name from preset / loaded plan
             msgType: 'inform',
             msgEdited: false
@@ -624,7 +628,7 @@
                 country: 'NO',
                 timeframe: { type: 'range', start: '2026-12-01', end: '2027-01-10' },
                 budget: 5,
-                unit: 'days',
+                flexHours: 16,
                 workday: '7:35',
                 style: 'balanced',
                 weekendDays: [0, 6],
@@ -1316,7 +1320,7 @@
                     end: $('rangeEnd').value
                 },
                 budget: budgetValue(),
-                unit: state.unit,
+                flexHours: flexBudgetValue(),
                 workday: $('workdayLength').value,
                 style: state.style,
                 weekendDays: [...state.weekendDays],
@@ -1338,7 +1342,13 @@
 
             $('ptoBudget').value = s.budget ?? 25;
             $('workdayLength').value = s.workday || '7:30';
-            setUnit(s.unit || 'days', { convert: false });
+            // Older saved plans had a single budget counted in hours: treat it as flex time
+            if (s.unit === 'hours') {
+                $('flexHours').value = s.budget ?? 0;
+                $('ptoBudget').value = 0;
+            } else {
+                $('flexHours').value = s.flexHours ?? 0;
+            }
             selectStyle(s.style || 'balanced');
             state.weekendDays = Array.isArray(s.weekendDays) ? [...s.weekendDays] : [0, 6];
             state.shortDays = new Map(Object.entries(s.shortDays || {}).map(([k, v]) => [k, Number(v)]));
@@ -1367,30 +1377,29 @@
         }
 
         // ------------------------------------------------------------------
-        // Step 1: Budget & unit
+        // Step 1: Budget — vacation days + flex hours
         // ------------------------------------------------------------------
-        function setUnit(unit, { convert = true } = {}) {
-            if (convert && unit !== state.unit) {
-                const wd = workdayHours();
-                const v = budgetValue();
-                $('ptoBudget').value = unit === 'hours'
-                    ? Math.round(v * wd * 4) / 4
-                    : Math.round(v / wd);
-            }
-            state.unit = unit;
-            document.querySelectorAll('.unit-btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.unit === unit)));
-            $('ptoBudget').step = unit === 'hours' ? '0.25' : '1';
-            updateBudgetHints();
+        function flexBudgetValue() {
+            const v = parseHours($('flexHours').value || '0');
+            return Number.isFinite(v) && v > 0 ? v : 0;
+        }
+
+        function focusFlex() {
+            const el = $('flexHours');
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            setTimeout(() => { el.focus(); el.select(); }, 350);
         }
 
         function updateBudgetHints() {
             const wd = workdayHours();
             const v = budgetValue();
+            const flex = flexBudgetValue();
             const workdaysPerWeek = 7 - state.weekendDays.length;
-            $('budgetUnitLabel').textContent = state.unit === 'hours' ? 'hours' : (v === 1 ? 'day' : 'days');
-            $('budgetHint').textContent = state.unit === 'hours'
-                ? `≈ ${fmtNum(v / wd)} normal workdays`
-                : `≈ ${fmtDuration(v * wd)} of normal work`;
+            $('budgetUnitLabel').textContent = v === 1 ? 'day' : 'days';
+            $('budgetHint').textContent = 'Each day off costs 1 day — even a short one.';
+            $('flexHint').textContent = flex > 0
+                ? `${fmtDuration(flex)} ≈ ${fmtNum(flex / wd)} normal workdays. A day off costs the hours you'd have worked.`
+                : 'Optional. A day off costs the hours you\'d have worked — perfect for short days.';
 
             const parsed = parseHours($('workdayLength').value);
             const valid = parsed > 0 && parsed <= 24;
@@ -1398,10 +1407,8 @@
             $('workdayHint').textContent = valid
                 ? `${fmtDuration(wd)} per day · ${fmtDuration(wd * workdaysPerWeek)} per week`
                 : 'Write e.g. 7:35 or 7.58';
-
-            $('unitHelp').innerHTML = state.unit === 'days'
-                ? '<strong class="font-medium text-gray-700">Whole days:</strong> every day off costs 1 day, even a short one. Typical for regular vacation (ferie).'
-                : '<strong class="font-medium text-gray-700">Hours:</strong> a day off costs the hours you would have worked. Typical for flex time / time off in lieu (avspasering) — short days are cheap.';
+            const fp = parseHours($('flexHours').value || '0');
+            $('flexHours').classList.toggle('border-red-300', !(Number.isFinite(fp) && fp >= 0));
         }
 
         // ------------------------------------------------------------------
@@ -1672,6 +1679,9 @@
 
         // ------------------------------------------------------------------
         // Planning model
+        // A plan maps each day off to how it is paid for:
+        //   'vac'  = vacation day (costs 1 day, however short the day is)
+        //   'flex' = flex time / avspasering (costs the hours you would have worked)
         // ------------------------------------------------------------------
         function buildContext() {
             const tf = getTimeframe();
@@ -1688,23 +1698,18 @@
                 index.set(ds, days.length);
                 days.push({ ds, date: new Date(d), kind, hours, isShort: kind === 'work' && state.shortDays.has(ds), inRange: d >= tf.start && d <= tf.end, holidayName: hol.get(ds) });
             }
-            return { tf, country, hol, wd, days, index, unit: state.unit };
+            return { tf, country, hol, wd, days, index, vacBudget: budgetValue(), flexBudget: flexBudgetValue() };
         }
 
-        // Cost of taking a workday off, in budget units
-        function dayCost(ctx, day) {
-            return ctx.unit === 'days' ? 1 : day.hours;
+        // Cost of a day off, measured in normal workdays
+        function dayEquiv(ctx, day, how) {
+            return how === 'flex' ? day.hours / ctx.wd : 1;
         }
 
-        // Cost expressed as "normal workdays"
-        function dayEquiv(ctx, day) {
-            return ctx.unit === 'days' ? 1 : day.hours / ctx.wd;
-        }
-
-        // Dynamic programming over the timeline: choose which workdays to take off so that the
-        // sum of break values is maximised within budget. A break's value grows faster than its
-        // length (convex), so bridging holidays and building longer breaks is rewarded; the
-        // style decides where that stops paying off.
+        // Dynamic programming over the timeline: for every workday decide to work, use a vacation
+        // day or use flex hours, so the sum of break values is maximised within both budgets.
+        // A break's value grows faster than its length (convex), so bridging holidays and
+        // building longer breaks is rewarded; the style decides where that stops paying off.
         function optimize(ctx) {
             const { days } = ctx;
             const n = days.length;
@@ -1719,57 +1724,73 @@
             const delta = new Float64Array(cap + 1);
             for (let L = 1; L <= cap; L++) delta[L] = breakValue(L) - breakValue(L - 1);
 
-            const pto = new Set();
-            let budget = budgetValue();
+            const plan = new Map();
+            let vacLeft = ctx.vacBudget;
             const forcedOff = days.map(d => {
                 if (d.kind !== 'work') return true;
                 if (d.inRange && state.prebooked.has(d.ds)) {
-                    pto.add(d.ds);
-                    budget -= dayCost(ctx, d);
+                    plan.set(d.ds, 'vac');
+                    vacLeft -= 1;
                     return true;
                 }
                 return false;
             });
 
-            const scale = ctx.unit === 'days' ? 1 : 4; // hours are planned in quarter-hours
-            const B = Math.max(0, Math.floor(budget * scale + 1e-6));
-            const costU = days.map(d => Math.max(1, Math.round(dayCost(ctx, d) * scale)));
+            // Vacation in whole days; flex in quarter-hours (coarser for big balances, to keep it fast)
+            const V = Math.max(0, Math.floor(vacLeft + 1e-6));
+            const flexH = Math.max(0, ctx.flexBudget);
+            // Keep the state table to a few million cells: plan flex in quarter-hours when the
+            // balance is small, coarser steps when it is large (costs round up, so never over budget)
+            const W0 = cfg.max + 2;
+            const maxF = Math.max(8, Math.floor(25e6 / ((V + 1) * W0 * n)) - 1);
+            const scale = flexH > 0 ? Math.min(4, maxF / flexH) : 4;
+            const F = Math.floor(flexH * scale + 1e-6);
+            const flexCost = days.map(d => Math.max(1, Math.ceil(d.hours * scale - 1e-6)));
+
             const W = cap + 1;
-            const S = (B + 1) * W;
+            const FW = (F + 1) * W;
+            const S = (V + 1) * FW;
             let cur = new Float64Array(S).fill(-Infinity);
             let next = new Float64Array(S);
             cur[0] = 0;
-            const prevR = new Uint8Array(n * S);
-            const took = new Uint8Array(n * S);
+            // back-pointer per (day, state): prevRun * 3 + choice (0 work/forced, 1 vacation, 2 flex)
+            const back = new Uint8Array(n * S);
 
             for (let i = 0; i < n; i++) {
                 next.fill(-Infinity);
                 const base = i * S;
                 const d = days[i];
                 const canTake = !forcedOff[i] && d.inRange;
-                // Whole-day counting: at equal value, prefer skipping full days over short ones
-                const bonus = ctx.unit === 'days' ? 0.002 * d.hours / ctx.wd : 0;
-                for (let c = 0; c <= B; c++) {
-                    for (let r = 0; r < W; r++) {
-                        const val = cur[c * W + r];
-                        if (val === -Infinity) continue;
-                        const nr = Math.min(r + 1, cap);
-                        const add = r + 1 <= cap ? delta[r + 1] : 1;
-                        if (forcedOff[i]) {
-                            const idx = c * W + nr;
-                            if (val + add > next[idx]) { next[idx] = val + add; prevR[base + idx] = r; took[base + idx] = 0; }
-                            continue;
-                        }
-                        // work this day
-                        let idx = c * W;
-                        if (val > next[idx]) { next[idx] = val; prevR[base + idx] = r; took[base + idx] = 0; }
-                        // take it off
-                        if (canTake) {
-                            const nc = c + costU[i];
-                            if (nc <= B) {
-                                idx = nc * W + nr;
-                                const nv = val + add + bonus;
-                                if (nv > next[idx]) { next[idx] = nv; prevR[base + idx] = r; took[base + idx] = 1; }
+                const fc = flexCost[i];
+                // Tie-breakers: spend vacation on full days, flex on short days
+                const vacBonus = 0.002 * d.hours / ctx.wd;
+                const flexBonus = 0.003 * (1 - d.hours / ctx.wd);
+                for (let v = 0; v <= V; v++) {
+                    for (let f = 0; f <= F; f++) {
+                        const off = v * FW + f * W;
+                        for (let r = 0; r < W; r++) {
+                            const val = cur[off + r];
+                            if (val === -Infinity) continue;
+                            const nr = r + 1 < cap ? r + 1 : cap;
+                            const add = r + 1 <= cap ? delta[r + 1] : 1;
+                            let idx;
+                            if (forcedOff[i]) {
+                                idx = off + nr;
+                                if (val + add > next[idx]) { next[idx] = val + add; back[base + idx] = r * 3; }
+                                continue;
+                            }
+                            idx = off;
+                            if (val > next[idx]) { next[idx] = val; back[base + idx] = r * 3; }
+                            if (!canTake) continue;
+                            if (v < V) {
+                                idx = off + FW + nr;
+                                const nv = val + add + vacBonus;
+                                if (nv > next[idx]) { next[idx] = nv; back[base + idx] = r * 3 + 1; }
+                            }
+                            if (f + fc <= F) {
+                                idx = off + fc * W + nr;
+                                const nv = val + add + flexBonus;
+                                if (nv > next[idx]) { next[idx] = nv; back[base + idx] = r * 3 + 2; }
                             }
                         }
                     }
@@ -1779,21 +1800,34 @@
 
             let bestIdx = 0;
             for (let k = 1; k < S; k++) if (cur[k] > cur[bestIdx] + 1e-9) bestIdx = k;
-            let c = Math.floor(bestIdx / W), r = bestIdx % W;
+            let v = Math.floor(bestIdx / FW), f = Math.floor((bestIdx % FW) / W), r = bestIdx % W;
             for (let i = n - 1; i >= 0; i--) {
-                const idx = c * W + r;
-                const pr = prevR[i * S + idx];
-                if (took[i * S + idx]) { pto.add(days[i].ds); c -= costU[i]; }
-                r = pr;
+                const bp = back[i * S + v * FW + f * W + r];
+                const choice = bp % 3;
+                if (choice === 1) { plan.set(days[i].ds, 'vac'); v -= 1; }
+                if (choice === 2) { plan.set(days[i].ds, 'flex'); f -= flexCost[i]; }
+                r = Math.floor(bp / 3);
             }
-            return pto;
+            return plan;
         }
 
-        function analyze(ctx, pto) {
+        function summarize(ctx, list, plan) {
+            const vac = list.filter(d => plan.get(d.ds) === 'vac');
+            const flex = list.filter(d => plan.get(d.ds) === 'flex');
+            return {
+                vac, flex,
+                vacDays: vac.length,
+                flexHours: flex.reduce((s, d) => s + d.hours, 0),
+                hours: list.reduce((s, d) => s + d.hours, 0),
+                equiv: list.reduce((s, d) => s + dayEquiv(ctx, d, plan.get(d.ds)), 0)
+            };
+        }
+
+        function analyze(ctx, plan) {
             const { days } = ctx;
             const n = days.length;
-            const isPto = d => d.kind === 'work' && pto.has(d.ds);
-            const off = days.map(d => d.kind !== 'work' || isPto(d));
+            const isOffTaken = d => d.kind === 'work' && plan.has(d.ds);
+            const off = days.map(d => d.kind !== 'work' || isOffTaken(d));
 
             const breaks = [];
             let freeBreaks = 0;
@@ -1803,21 +1837,17 @@
                 let j = i; while (j + 1 < n && off[j + 1]) j++;
                 const length = j - i + 1;
                 const slice = days.slice(i, j + 1);
-                const overlaps = slice.some(d => d.inRange);
-                const ptoDays = slice.filter(isPto);
-                if (overlaps && length >= 3) {
-                    if (ptoDays.length) {
-                        breaks.push({
+                const taken = slice.filter(isOffTaken);
+                if (slice.some(d => d.inRange) && length >= 3) {
+                    if (taken.length) {
+                        breaks.push(Object.assign({
                             startIdx: i, endIdx: j, length,
                             start: days[i].date, end: days[j].date,
-                            pto: ptoDays,
-                            cost: ptoDays.reduce((s, d) => s + dayCost(ctx, d), 0),
-                            equiv: ptoDays.reduce((s, d) => s + dayEquiv(ctx, d), 0),
-                            hours: ptoDays.reduce((s, d) => s + d.hours, 0),
+                            pto: taken,
                             before: i > 0 ? days[i - 1] : null,
                             returnDay: j + 1 < n ? days[j + 1] : null,
                             holidays: slice.filter(d => d.kind === 'holiday').map(d => d.holidayName)
-                        });
+                        }, summarize(ctx, taken, plan)));
                     } else {
                         freeBreaks++;
                     }
@@ -1825,16 +1855,12 @@
                 i = j + 1;
             }
 
-            const allPto = days.filter(isPto);
+            const allPto = days.filter(isOffTaken);
             const loose = allPto.filter(d => !breaks.some(b => b.pto.includes(d)));
-            return {
+            return Object.assign({
                 breaks, freeBreaks, loose, allPto,
-                used: allPto.reduce((s, d) => s + dayCost(ctx, d), 0),
-                equiv: allPto.reduce((s, d) => s + dayEquiv(ctx, d), 0),
-                hours: allPto.reduce((s, d) => s + d.hours, 0),
-                daysOff: breaks.reduce((s, b) => s + b.length, 0),
-                breakEquiv: breaks.reduce((s, b) => s + b.equiv, 0)
-            };
+                daysOff: breaks.reduce((s, b) => s + b.length, 0)
+            }, summarize(ctx, allPto, plan));
         }
 
         // ------------------------------------------------------------------
@@ -1847,7 +1873,7 @@
         }
 
         function validate() {
-            if (budgetValue() <= 0 && state.prebooked.size === 0) return 'Enter how much vacation you have available (step 1).';
+            if (budgetValue() <= 0 && flexBudgetValue() <= 0 && state.prebooked.size === 0) return 'Enter how many vacation days or flex hours you have available (step 1).';
             if (!(parseHours($('workdayLength').value) > 0)) return 'Enter the length of a normal workday, e.g. 7:30 (step 1).';
             if (!getTimeframe()) return 'Pick a valid date range — the end date must be after the start date (step 2).';
             if (!$('country').value) return 'Select your country so public holidays can be included (step 4).';
@@ -1881,17 +1907,27 @@
             if (validate()) { showError(validate()); return; }
             showError(null);
             if (state.plan.edited) {
-                const ctx = buildContext();
-                renderPlan(ctx); // keep the user's edits, refresh numbers
+                renderPlan(buildContext()); // keep the user's edits, refresh numbers
             } else {
                 generatePlan();
             }
         }
 
+        // Click cycles: working → vacation → flex (if you have flex time) → working
         function toggleResultDay(ds) {
             if (!state.plan) return;
-            if (state.plan.pto.has(ds)) state.plan.pto.delete(ds);
-            else state.plan.pto.add(ds);
+            const cur = state.plan.pto.get(ds);
+            const hasFlex = flexBudgetValue() > 0;
+            if (!cur) state.plan.pto.set(ds, 'vac');
+            else if (cur === 'vac' && hasFlex) state.plan.pto.set(ds, 'flex');
+            else state.plan.pto.delete(ds);
+            state.plan.edited = true;
+            renderPlan(buildContext());
+        }
+
+        function setDayPay(ds, how) {
+            if (!state.plan) return;
+            if (how) state.plan.pto.set(ds, how); else state.plan.pto.delete(ds);
             state.plan.edited = true;
             renderPlan(buildContext());
         }
@@ -1904,21 +1940,35 @@
             b.pto.forEach(d => state.plan.pto.delete(d.ds));
             state.plan.edited = true;
             renderPlan(ctx);
-            toast('Break removed — click days in the calendar to add vacation elsewhere');
+            toast('Break removed — click days in the calendar to add time off elsewhere');
         }
 
-        function fmtUsed(ctx, v) {
-            return ctx.unit === 'days' ? fmtNum(v) : fmtDuration(v);
+        function costText(s) {
+            const parts = [];
+            if (s.vacDays) parts.push(plural(s.vacDays, 'vacation day'));
+            if (s.flexHours) parts.push(`${fmtDuration(s.flexHours)} flex`);
+            return parts.join(' + ') || 'nothing';
+        }
+
+        function budgetBarHtml(label, usedTxt, totalTxt, used, total, color) {
+            const over = used > total + 1e-9;
+            const pct = total > 0 ? Math.min(100, used / total * 100) : (used > 0 ? 100 : 0);
+            return `<div>
+                <div class="flex justify-between text-xs mb-1">
+                    <span class="text-gray-600">${label}: <strong>${usedTxt}</strong> of ${totalTxt} used</span>
+                    <span class="${over ? 'text-red-600 font-medium' : 'text-gray-500'}">${over ? 'over budget' : 'within budget'}</span>
+                </div>
+                <div class="h-2 rounded-full bg-gray-100 overflow-hidden"><div class="h-full rounded-full ${over ? 'bg-red-500' : color}" style="width:${pct}%"></div></div>
+            </div>`;
         }
 
         function renderPlan(ctx) {
-            // Drop vacation days that are no longer workdays (e.g. marked as company day)
-            [...state.plan.pto].forEach(ds => {
+            // Drop days off that are no longer workdays (e.g. now marked as a company day)
+            [...state.plan.pto.keys()].forEach(ds => {
                 const i = ctx.index.get(ds);
                 if (i === undefined || ctx.days[i].kind !== 'work') state.plan.pto.delete(ds);
             });
             const a = analyze(ctx, state.plan.pto);
-            const budget = budgetValue();
 
             $('generateLabel').textContent = 'Regenerate Plan';
             $('planTitle').textContent = state.plan.edited ? 'Your Customized Plan' : 'Your Optimized Plan';
@@ -1926,24 +1976,19 @@
             $('resetPlanBtn').classList.toggle('hidden', !state.plan.edited);
 
             // Stats
-            $('statUsed').textContent = fmtUsed(ctx, a.used);
-            $('statUsedLabel').textContent = ctx.unit === 'days' ? 'Vacation days used' : 'Vacation hours used';
-            $('statHours').textContent = fmtDuration(a.hours);
+            $('statUsed').textContent = fmtNum(a.vacDays);
+            $('statFlex').textContent = fmtDuration(a.flexHours);
             $('statDaysOff').textContent = a.daysOff;
             $('statRatio').textContent = a.equiv > 0 ? `${fmtNum(a.daysOff / a.equiv)}×` : '–';
 
-            // Budget bar
-            const pct = budget > 0 ? Math.min(100, a.used / budget * 100) : 100;
-            const over = a.used > budget + 1e-9;
-            const leftover = budget - a.used;
-            $('budgetBar').innerHTML = `
-                <div class="flex justify-between text-xs mb-1">
-                    <span class="text-gray-600">Budget: <strong>${fmtUsed(ctx, a.used)}</strong> of ${fmtUsed(ctx, budget)} ${ctx.unit === 'days' ? 'days' : ''} used</span>
-                    <span class="${over ? 'text-red-600 font-medium' : 'text-gray-500'}">${over ? `${fmtUsed(ctx, -leftover)} over budget` : `${fmtUsed(ctx, leftover)} left`}</span>
-                </div>
-                <div class="h-2 rounded-full bg-gray-100 overflow-hidden"><div class="h-full rounded-full ${over ? 'bg-red-500' : 'bg-primary-500'}" style="width:${pct}%"></div></div>`;
+            // Budget bars
+            let bars = budgetBarHtml('Vacation', fmtNum(a.vacDays), plural(ctx.vacBudget, 'day'), a.vacDays, ctx.vacBudget, 'bg-success-500');
+            if (ctx.flexBudget > 0 || a.flexHours > 0) {
+                bars += budgetBarHtml('Flex time', fmtDuration(a.flexHours), fmtDuration(ctx.flexBudget), a.flexHours, ctx.flexBudget, 'bg-teal-500');
+            }
+            $('budgetBar').innerHTML = `<div class="space-y-3">${bars}</div>`;
 
-            renderInsights(ctx, a, budget);
+            renderInsights(ctx, a);
             renderBreaks(ctx, a);
             renderShortValue(ctx, a);
             renderResultsCalendar(ctx, a);
@@ -1952,35 +1997,49 @@
             $('results').classList.remove('hidden');
         }
 
-        function renderInsights(ctx, a, budget) {
+        function renderInsights(ctx, a) {
             const items = [];
-            const shortTaken = a.allPto.filter(d => d.isShort);
-            if (ctx.unit === 'days' && shortTaken.length) {
-                const saved = shortTaken.reduce((s, d) => s + (ctx.wd - d.hours), 0);
+            const shortOnVac = a.vac.filter(d => d.isShort);
+            const shortOnFlex = a.flex.filter(d => d.isShort);
+            const flexLeft = ctx.flexBudget - a.flexHours;
+
+            if (shortOnVac.length) {
+                const lost = shortOnVac.reduce((s, d) => s + (ctx.wd - d.hours), 0);
+                const hoursNeeded = shortOnVac.reduce((s, d) => s + d.hours, 0);
+                const advice = ctx.flexBudget <= 0
+                    ? `Have flex time? <button type="button" class="underline font-medium" onclick="focusFlex()">Add your flex hours</button> and short days will be paid with hours instead (${fmtDuration(hoursNeeded)} would cover them).`
+                    : flexLeft >= hoursNeeded - 1e-9
+                        ? `You have ${fmtDuration(flexLeft)} of flex left — switch them to flex in the list below to keep ${plural(shortOnVac.length, 'vacation day')}.`
+                        : `Covering them with flex would take ${fmtDuration(hoursNeeded)}; you have ${fmtDuration(Math.max(0, flexLeft))} left.`;
                 items.push({
                     tone: 'amber',
-                    html: `<strong>${plural(shortTaken.length, 'vacation day')} go${shortTaken.length === 1 ? 'es' : ''} to short days.</strong>
-                        Your ${fmtNum(a.used)} vacation days only skip ${fmtDuration(a.hours)} of work — the same as ${fmtNum(a.hours / ctx.wd)} normal days.
-                        If you can use flex time / avspasering for the short days instead, you'd keep ${fmtDuration(saved)} more of your vacation.
-                        <button type="button" class="underline font-medium" onclick="setUnit('hours'); onSettingsChanged();">See plan counted in hours</button>`
+                    html: `<strong>${plural(shortOnVac.length, 'vacation day')} ${shortOnVac.length === 1 ? 'is' : 'are'} spent on short days</strong>, skipping only ${fmtDuration(hoursNeeded)} of work (${fmtDuration(lost)} less than ${shortOnVac.length === 1 ? 'a normal day' : 'normal days'}). ${advice}`
                 });
             }
-            if (ctx.unit === 'hours' && shortTaken.length) {
+            if (shortOnFlex.length) {
+                const h = shortOnFlex.reduce((s, d) => s + d.hours, 0);
                 items.push({
                     tone: 'green',
-                    html: `<strong>Short days are cheap in hours.</strong> ${shortTaken.length} short day${shortTaken.length === 1 ? '' : 's'} off cost${shortTaken.length === 1 ? 's' : ''} just ${fmtDuration(shortTaken.reduce((s, d) => s + d.hours, 0))} — versus ${fmtDuration(shortTaken.length * ctx.wd)} for the same number of normal days.`
+                    html: `<strong>Smart use of flex time:</strong> ${shortOnFlex.length} short day${shortOnFlex.length === 1 ? '' : 's'} paid with ${fmtDuration(h)} of flex instead of ${plural(shortOnFlex.length, 'vacation day')} (${fmtDuration(shortOnFlex.length * ctx.wd)} worth).`
                 });
             }
-            const leftover = budget - a.used;
-            if (leftover > 1e-9 && !state.plan.edited) {
-                const unitTxt = ctx.unit === 'days' ? plural(leftover, 'day') : fmtDuration(leftover);
-                items.push({ tone: 'gray', html: `${unitTxt} left unplanned — there was no break in this timeframe worth spending ${leftover === 1 ? 'it' : 'them'} on. Click days in the calendar to place ${leftover === 1 ? 'it' : 'them'} yourself.` });
+            const vacLeft = ctx.vacBudget - a.vacDays;
+            if (!state.plan.edited && (vacLeft >= 1 || flexLeft >= 0.25)) {
+                const freeHours = ctx.days.filter(d => d.inRange && d.kind === 'work' && !state.plan.pto.has(d.ds)).map(d => d.hours);
+                const cheapest = freeHours.length ? Math.min(...freeHours) : Infinity;
+                const parts = [];
+                if (vacLeft >= 1) parts.push(plural(vacLeft, 'vacation day'));
+                if (flexLeft >= 0.25) parts.push(`${fmtDuration(flexLeft)} of flex`);
+                const why = vacLeft < 1 && flexLeft < cheapest
+                    ? `not enough to cover another day off (the shortest remaining workday is ${fmtDuration(cheapest)})`
+                    : 'adding more wouldn\'t make any break in this timeframe longer — click days in the calendar to place it yourself';
+                items.push({ tone: 'gray', html: `${parts.join(' and ')} left over: ${why}.` });
             }
-            if (a.used > budget + 1e-9) {
-                items.push({ tone: 'red', html: 'You\'re over budget. Click vacation days in the calendar to remove some.' });
+            if (a.vacDays > ctx.vacBudget + 1e-9 || a.flexHours > ctx.flexBudget + 1e-9) {
+                items.push({ tone: 'red', html: 'You\'re over budget. Click days in the calendar to remove some, or switch them between vacation and flex.' });
             }
             if (a.freeBreaks > 0) {
-                items.push({ tone: 'blue', html: `Bonus: ${a.freeBreaks} long weekend${a.freeBreaks === 1 ? '' : 's'} of 3+ days that need${a.freeBreaks === 1 ? 's' : ''} no vacation at all.` });
+                items.push({ tone: 'blue', html: `Bonus: ${a.freeBreaks} long weekend${a.freeBreaks === 1 ? '' : 's'} of 3+ days that need${a.freeBreaks === 1 ? 's' : ''} no time off at all.` });
             }
             const tones = {
                 amber: 'bg-amber-50 border-amber-100 text-amber-800',
@@ -1992,24 +2051,27 @@
             $('insights').innerHTML = items.map(it => `<div class="px-3 py-2.5 rounded-xl border text-xs leading-relaxed ${tones[it.tone]}">${it.html}</div>`).join('');
         }
 
+        function dayChip(d, how) {
+            const cls = how === 'flex' ? 'bg-teal-100 text-teal-800' : 'bg-success-100 text-success-700';
+            const label = how === 'flex' ? `flex ${fmtDuration(d.hours)}` : (d.isShort ? `vacation · ${fmtNum(d.hours)}h day` : 'vacation');
+            return `<span class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full ${cls}">${fmtShortDate(d.date)} · ${label}</span>`;
+        }
+
         function renderBreaks(ctx, a) {
             const container = $('breaksOverview');
             if (!a.breaks.length && !a.loose.length) {
-                container.innerHTML = '<p class="text-gray-500 text-sm">No vacation planned yet. Click workdays in the calendar below to add some.</p>';
+                container.innerHTML = '<p class="text-gray-500 text-sm">No time off planned yet. Click workdays in the calendar below to add some.</p>';
                 return;
             }
             let html = a.breaks.map((b, i) => {
                 const ratio = b.equiv > 0 ? b.length / b.equiv : 0;
-                const costTxt = ctx.unit === 'days'
-                    ? `${plural(b.pto.length, 'vacation day')} · ${fmtDuration(b.hours)} of work`
-                    : `${fmtDuration(b.cost)} of vacation (${fmtNum(b.equiv)} days' worth)`;
                 const notes = [];
                 if (b.before && b.before.kind === 'work' && b.before.isShort) {
                     notes.push(`Starts early — the day before (${fmtShortDate(b.before.date)}) is a short day of ${fmtDuration(b.before.hours)}.`);
                 }
                 if (b.holidays.length) notes.push(`Includes ${[...new Set(b.holidays)].join(', ')}.`);
                 if (b.returnDay) notes.push(`Back at work ${fmtShortDate(b.returnDay.date)}${b.returnDay.isShort ? ` (short day, ${fmtDuration(b.returnDay.hours)})` : ''}.`);
-                const chips = b.pto.map(d => `<span class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full ${d.isShort ? 'bg-orange-100 text-orange-700' : 'bg-success-100 text-success-700'}" title="${d.isShort ? 'Short day' : 'Normal workday'}">${fmtShortDate(d.date)}${d.isShort ? ` · ${fmtNum(d.hours)}h` : ''}</span>`).join('');
+                const chips = b.pto.map(d => dayChip(d, state.plan.pto.get(d.ds))).join('');
                 return `
                     <div class="p-3 bg-gray-50 rounded-xl">
                         <div class="flex items-start justify-between gap-3">
@@ -2017,7 +2079,7 @@
                                 <span class="w-8 h-8 shrink-0 rounded-full bg-success-100 text-success-700 text-sm font-semibold flex items-center justify-center">${i + 1}</span>
                                 <div class="min-w-0">
                                     <div class="font-medium text-gray-800 text-sm">${fmtShortDate(b.start)} – ${fmtShortDate(b.end)}</div>
-                                    <div class="text-xs text-gray-500">${costTxt}</div>
+                                    <div class="text-xs text-gray-500">${costText(b)} · ${fmtDuration(b.hours)} of work skipped</div>
                                 </div>
                             </div>
                             <div class="text-right shrink-0">
@@ -2033,7 +2095,7 @@
             if (a.loose.length) {
                 html += `<div class="p-3 bg-gray-50 rounded-xl text-sm text-gray-600">
                     <div class="font-medium text-gray-800 text-sm mb-1">Single days off</div>
-                    <div class="flex flex-wrap gap-1">${a.loose.map(d => `<span class="text-[11px] px-2 py-0.5 rounded-full bg-success-100 text-success-700">${fmtShortDate(d.date)}${d.isShort ? ` · ${fmtNum(d.hours)}h` : ''}</span>`).join('')}</div>
+                    <div class="flex flex-wrap gap-1">${a.loose.map(d => dayChip(d, state.plan.pto.get(d.ds))).join('')}</div>
                 </div>`;
             }
             container.innerHTML = html;
@@ -2044,17 +2106,21 @@
             $('shortValueSection').classList.toggle('hidden', !shortDays.length);
             if (!shortDays.length) return;
             $('shortValueWorkday').textContent = fmtDuration(ctx.wd);
+            const segBtn = (ds, how, cur, label) => `<button type="button" onclick="setDayPay('${ds}', ${how ? `'${how}'` : 'null'})" aria-pressed="${cur === how}"
+                class="seg-btn px-2 py-1 text-[11px] rounded-md text-gray-600 font-medium">${label}</button>`;
             $('shortValueList').innerHTML = shortDays.map(d => {
                 const pct = Math.round(d.hours / ctx.wd * 100);
-                const taken = state.plan.pto.has(d.ds);
-                const verdict = ctx.unit === 'days'
-                    ? (pct < 100 ? `Costs a whole vacation day to skip ${fmtDuration(d.hours)}` : 'Full value')
-                    : `Costs only ${fmtDuration(d.hours)} (${fmtNum(d.hours / ctx.wd, 2)} days)`;
-                const barColor = ctx.unit === 'days' ? (pct < 60 ? 'bg-orange-400' : 'bg-amber-400') : 'bg-success-500';
+                const how = state.plan.pto.get(d.ds) || null;
+                const verdict = how === 'flex'
+                    ? `Paid with ${fmtDuration(d.hours)} of flex — good value`
+                    : how === 'vac'
+                        ? `A whole vacation day for ${fmtDuration(d.hours)} of work${pct < 100 ? ` — flex would cost only ${fmtDuration(d.hours)}` : ''}`
+                        : `Off would cost 1 vacation day or ${fmtDuration(d.hours)} of flex`;
+                const barColor = pct < 60 ? 'bg-orange-400' : 'bg-amber-400';
                 return `
-                    <div class="flex items-center gap-3 text-sm">
+                    <div class="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1.5 text-sm">
                         <span class="w-28 shrink-0 text-gray-700">${fmtShortDate(d.date)}</span>
-                        <div class="flex-1 min-w-0">
+                        <div class="flex-1 min-w-[10rem]">
                             <div class="flex justify-between text-xs mb-0.5">
                                 <span class="font-medium text-gray-700">${fmtDuration(d.hours)} of work</span>
                                 <span class="text-gray-500 shrink-0 ml-2">${pct}% of a normal day</span>
@@ -2062,7 +2128,9 @@
                             <div class="h-1.5 rounded-full bg-gray-100 overflow-hidden"><div class="h-full ${barColor}" style="width:${Math.min(100, pct)}%"></div></div>
                             <div class="text-[11px] text-gray-500 mt-0.5">${verdict}</div>
                         </div>
-                        <button type="button" onclick="toggleResultDay('${d.ds}')" class="shrink-0 text-[11px] px-2 py-1 rounded-md border ${taken ? 'bg-success-50 border-success-200 text-success-700' : 'bg-white border-gray-200 text-gray-500'}">${taken ? '✓ Off' : 'Working'}</button>
+                        <div class="inline-flex shrink-0 rounded-lg bg-gray-100 p-0.5" role="group" aria-label="How to take ${fmtShortDate(d.date)}">
+                            ${segBtn(d.ds, null, how, 'Work')}${segBtn(d.ds, 'flex', how, 'Flex')}${segBtn(d.ds, 'vac', how, 'Vacation')}
+                        </div>
                     </div>`;
             }).join('');
         }
@@ -2071,6 +2139,7 @@
             const container = $('resultsCalendar');
             const inBreak = new Set();
             a.breaks.forEach(b => { for (let k = b.startIdx; k <= b.endIdx; k++) inBreak.add(ctx.days[k].ds); });
+            const hasFlex = ctx.flexBudget > 0;
 
             let html = '';
             const cur = new Date(ctx.tf.start.getFullYear(), ctx.tf.start.getMonth(), 1);
@@ -2089,9 +2158,10 @@
                     let cls = 'calendar-day';
                     let title = fmtShortDate(d.date);
                     let badge = '';
-                    const isPto = d.kind === 'work' && state.plan.pto.has(ds);
+                    const how = d.kind === 'work' ? state.plan.pto.get(ds) : undefined;
                     if (d.date.getTime() === TODAY.getTime()) cls += ' today';
-                    if (isPto) {
+                    if (how === 'flex') { cls += ' flex-day'; title += ' · flex time'; }
+                    else if (how === 'vac') {
                         cls += state.prebooked.has(ds) ? ' prebooked-day' : ' pto-day';
                         title += state.prebooked.has(ds) ? ' · pre-booked vacation' : ' · vacation';
                     } else if (d.kind === 'holiday') { cls += ' holiday-day'; title += ` · ${d.holidayName}`; }
@@ -2103,15 +2173,22 @@
                         title += ` · short day (${fmtDuration(d.hours)})`;
                         badge = `<span class="short-badge">${fmtNum(d.hours)}h</span>`;
                     }
-                    if (!d.inRange) { cls += ' opacity-40'; }
+                    if (!d.inRange) cls += ' opacity-40';
                     const clickable = d.kind === 'work';
-                    if (clickable) title += isPto ? ' — click to remove' : ' — click to take off';
+                    if (clickable) {
+                        title += !how ? ' — click to take off with vacation'
+                            : how === 'vac' && hasFlex ? ' — click to use flex instead'
+                            : ' — click to work this day';
+                    }
                     html += `<button type="button" class="${cls}" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}" ${clickable ? '' : 'disabled'} onclick="toggleResultDay('${ds}')">${day}${badge}</button>`;
                 }
                 html += '</div></div>';
                 cur.setMonth(cur.getMonth() + 1);
             }
             container.innerHTML = html;
+            $('calendarHint').textContent = hasFlex
+                ? '✏️ Click a workday: vacation → flex → working'
+                : '✏️ Click a workday to add or remove vacation';
         }
 
         // ------------------------------------------------------------------
@@ -2129,7 +2206,7 @@
             return items.slice(0, -1).join(', ') + ' og ' + items[items.length - 1];
         }
 
-        // [24.12, 28.12, 2.1] -> "24., 28. desember og 2. januar"
+        // [24.12, 28.12, 2.1] -> "24. og 28. desember og 2. januar"
         function nbDateList(dates) {
             const groups = [];
             dates.forEach(d => {
@@ -2145,46 +2222,57 @@
             }));
         }
 
-        function nbDayCount(ctx, list) {
-            if (ctx.unit === 'hours') return fmtDuration(list.reduce((s, d) => s + d.hours, 0)).replace('m', ' min').replace('h', ' t');
-            return `${list.length} ${list.length === 1 ? 'feriedag' : 'feriedager'}`;
+        function nbHours(h) {
+            const total = Math.round(h * 60);
+            const hh = Math.floor(total / 60), mm = total % 60;
+            if (!hh) return `${mm} min`;
+            return mm ? `${hh} t ${mm} min` : `${hh} t`;
+        }
+
+        // Lines describing how the days off are taken, e.g. "Ferie: 28. og 29. desember (2 dager)"
+        function nbPayLines(list, indent) {
+            const plan = state.plan.pto;
+            const vac = list.filter(d => plan.get(d.ds) === 'vac');
+            const flex = list.filter(d => plan.get(d.ds) === 'flex');
+            const out = [];
+            if (vac.length) out.push(`${indent}Ferie: ${nbDateList(vac.map(d => d.date))} (${vac.length} ${vac.length === 1 ? 'dag' : 'dager'})`);
+            if (flex.length) out.push(`${indent}Avspasering: ${nbDateList(flex.map(d => d.date))} (${nbHours(flex.reduce((s, d) => s + d.hours, 0))})`);
+            return out;
         }
 
         function buildMessage(ctx, a) {
             const apply = state.msgType === 'apply';
             const name = $('msgName').value.trim();
-            const lines = [];
-            const periods = a.breaks.map(b => ({
-                from: b.start, to: b.end, back: b.returnDay ? b.returnDay.date : null, pto: b.pto
-            }));
+            const lines = ['Hei!', ''];
+            const periods = a.breaks.map(b => ({ from: b.start, to: b.end, back: b.returnDay ? b.returnDay.date : null, pto: b.pto }));
             a.loose.forEach(d => periods.push({ from: d.date, to: d.date, back: null, pto: [d], single: true }));
             periods.sort((x, y) => x.from - y.from);
 
-            lines.push(apply ? 'Hei!' : 'Hei!');
-            lines.push('');
             if (!periods.length) {
-                lines.push('Jeg har ikke planlagt noe ferie i denne perioden ennå.');
+                lines.push('Jeg har ikke planlagt noe fri i denne perioden ennå.');
             } else if (periods.length === 1 && !periods[0].single) {
                 const p = periods[0];
                 lines.push(apply
-                    ? `Jeg ønsker å søke om ferie fra og med ${nbDate(p.from)} til og med ${nbDate(p.to)}.`
-                    : `Jeg har ferie fra og med ${nbDate(p.from)} til og med ${nbDate(p.to)}.`);
+                    ? `Jeg ønsker å ta fri fra og med ${nbDate(p.from)} til og med ${nbDate(p.to)}.`
+                    : `Jeg har fri fra og med ${nbDate(p.from)} til og med ${nbDate(p.to)}.`);
                 if (p.back) lines.push(`Jeg er tilbake på jobb ${nbDate(p.back)}.`);
                 lines.push('');
-                lines.push(`${apply ? 'Det gjelder' : 'Feriedagene jeg tar ut er'} ${nbDateList(p.pto.map(d => d.date))} (${nbDayCount(ctx, p.pto)}).`);
+                lines.push(apply ? 'Jeg søker om:' : 'Det fordeler seg slik:');
+                lines.push(...nbPayLines(p.pto, '• '));
             } else {
-                lines.push(apply ? 'Jeg ønsker å søke om ferie i disse periodene:' : 'Her er ferieplanen min:');
+                lines.push(apply ? 'Jeg ønsker å ta fri i disse periodene:' : 'Her er planen min for fri:');
                 lines.push('');
                 periods.forEach(p => {
-                    if (p.single) {
-                        lines.push(`• ${nbDate(p.from)} (${nbDayCount(ctx, p.pto)})`);
-                    } else {
-                        lines.push(`• ${nbDate(p.from)} – ${nbDate(p.to)}${p.back ? `, tilbake ${nbDate(p.back)}` : ''}`);
-                        lines.push(`  Feriedager: ${nbDateList(p.pto.map(d => d.date))} (${nbDayCount(ctx, p.pto)})`);
-                    }
+                    lines.push(p.single
+                        ? `• ${nbDate(p.from)}`
+                        : `• ${nbDate(p.from)} – ${nbDate(p.to)}${p.back ? `, tilbake ${nbDate(p.back)}` : ''}`);
+                    lines.push(...nbPayLines(p.pto, '   '));
                 });
+                const total = [];
+                if (a.vacDays) total.push(`${a.vacDays} ${a.vacDays === 1 ? 'feriedag' : 'feriedager'}`);
+                if (a.flexHours) total.push(`${nbHours(a.flexHours)} avspasering`);
                 lines.push('');
-                lines.push(`Totalt ${nbDayCount(ctx, a.allPto)}.`);
+                lines.push(`Totalt ${total.join(' og ')}.`);
             }
             lines.push('');
             lines.push(apply ? 'Gi gjerne beskjed om det passer.' : 'Si fra hvis det er noe dere trenger fra meg før jeg går.');
@@ -2254,7 +2342,7 @@
                 name,
                 savedAt: new Date().toISOString(),
                 settings: getSettings(),
-                pto: state.plan ? [...state.plan.pto].sort() : [],
+                pto: state.plan ? Object.fromEntries([...state.plan.pto].sort()) : {},
                 edited: state.plan ? state.plan.edited : false,
                 msgName: $('msgName').value.trim()
             };
@@ -2299,8 +2387,14 @@
             showError(err);
             if (err) return;
             const ctx = buildContext();
-            state.plan = { pto: new Set(snap.pto || []), edited: !!snap.edited };
-            if (!snap.pto) state.plan = { pto: optimize(ctx), edited: false };
+            if (snap.pto) {
+                // Older snapshots stored a plain list of vacation days
+                const legacyHow = snap.settings && snap.settings.unit === 'hours' ? 'flex' : 'vac';
+                const entries = Array.isArray(snap.pto) ? snap.pto.map(ds => [ds, legacyHow]) : Object.entries(snap.pto);
+                state.plan = { pto: new Map(entries.filter(([, how]) => how === 'vac' || how === 'flex')), edited: !!snap.edited };
+            } else {
+                state.plan = { pto: optimize(ctx), edited: false };
+            }
             state.msgEdited = false;
             renderPlan(ctx);
             $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -2326,11 +2420,11 @@
             $('savedPlansSection').classList.toggle('hidden', !plans.length);
             $('savedPlansList').innerHTML = plans.map(p => {
                 const when = new Date(p.savedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-                const n = (p.pto || []).length;
+                const n = Array.isArray(p.pto) ? p.pto.length : Object.keys(p.pto || {}).length;
                 return `<li class="px-5 py-3 flex items-center gap-3">
                     <div class="flex-1 min-w-0">
                         <div class="text-sm font-medium text-gray-800 truncate">${escapeHtml(p.name)}</div>
-                        <div class="text-xs text-gray-400">${n} vacation day${n === 1 ? '' : 's'} · saved ${when}</div>
+                        <div class="text-xs text-gray-400">${n} day${n === 1 ? '' : 's'} off · saved ${when}</div>
                     </div>
                     <button type="button" onclick="loadPlan('${escapeHtml(p.id)}')" class="h-8 px-3 text-xs rounded-lg bg-primary-50 text-primary-700 hover:bg-primary-100 font-medium">Open</button>
                     <button type="button" onclick="deletePlan('${escapeHtml(p.id)}')" class="h-8 px-2 text-xs rounded-lg text-gray-400 hover:text-red-500" aria-label="Delete ${escapeHtml(p.name)}">Delete</button>
@@ -2415,7 +2509,7 @@
             $('fromTodayLabel').textContent = `${TODAY.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} through end of year`;
 
             // Budget
-            document.querySelectorAll('.unit-btn').forEach(b => b.addEventListener('click', () => { setUnit(b.dataset.unit); onSettingsChanged(); }));
+            $('flexHours').addEventListener('input', onSettingsChanged);
             $('ptoBudget').addEventListener('input', onSettingsChanged);
             $('workdayLength').addEventListener('input', onSettingsChanged);
 
@@ -2462,7 +2556,6 @@
             });
 
             $('country').value = guessCountry();
-            setUnit('days', { convert: false });
             updateAllSummaries();
             renderSpecialDays();
             renderSavedPlans();
